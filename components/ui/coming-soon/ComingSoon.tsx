@@ -28,14 +28,25 @@ const LAUNCH_DATE = "2026-12-16";
  *   ink    #17120f   warm black (fairing, hoodie)
  *   red    #c8161d   tank, helmet (Honda red): the only accent
  *   muted  #6b645c
+ *   fb     #1877F2   Facebook blue (logo and button hover only)
  */
 
 const DAY = 86_400_000;
 const launchAt = new Date(`${LAUNCH_DATE}T23:59:59+06:00`).getTime();
-const launchLabel = new Date(`${LAUNCH_DATE}T12:00:00+06:00`).toLocaleDateString(
-  "en-GB",
-  { day: "numeric", month: "long", timeZone: "Asia/Dhaka" },
-);
+const launchNoon = new Date(`${LAUNCH_DATE}T12:00:00+06:00`);
+const launchLabel = launchNoon.toLocaleDateString("en-GB", {
+  day: "numeric",
+  month: "long",
+  timeZone: "Asia/Dhaka",
+});
+const launchDay = launchNoon.toLocaleDateString("en-GB", {
+  day: "numeric",
+  timeZone: "Asia/Dhaka",
+});
+const launchMonth = launchNoon.toLocaleDateString("en-GB", {
+  month: "short",
+  timeZone: "Asia/Dhaka",
+});
 
 function getTimeLeft() {
   const diff = Math.max(0, launchAt - Date.now());
@@ -71,10 +82,35 @@ function BrandMark({ className }: { className?: string }) {
   );
 }
 
-function FacebookIcon({ className }: { className?: string }) {
+/** Official Facebook logo (full colour). */
+function FacebookLogo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={className} fill="currentColor">
-      <path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.9.4-1.7 1.8-1.7h1.6V3.9S15.6 3.6 14.3 3.6c-2.6 0-4.3 1.6-4.3 4.5v2.4H7.2v3.3H10V22h3.5Z" />
+    <svg viewBox="0 0 36 36" aria-hidden className={className}>
+      <path
+        fill="#1877F2"
+        d="M20.181 35.87C29.094 34.791 36 27.202 36 18c0-9.941-8.059-18-18-18S0 8.059 0 18c0 8.442 5.811 15.526 13.652 17.471L14 34h5.5l.681 1.87Z"
+      />
+      <path
+        fill="#fff"
+        d="M13.651 35.471v-11.97H9.936V18h3.715v-2.37c0-6.127 2.772-8.964 8.784-8.964 1.138 0 3.103.223 3.91.446v4.983c-.425-.043-1.167-.065-2.081-.065-2.952 0-4.09 1.116-4.09 4.025V18h5.883l-1.008 5.5h-4.867v12.37a18.183 18.183 0 0 1-6.53-.399Z"
+      />
+    </svg>
+  );
+}
+
+function ArrowIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M7 17 17 7M8 7h9v9" />
     </svg>
   );
 }
@@ -157,6 +193,7 @@ export default function ComingSoon() {
                 : "Defenders Zone is almost ready. Follow us on Facebook to be the first to know when we launch."}
             </p>
 
+            {/* COUNTDOWN CARD: launch date header + timer */}
             <div
               role="timer"
               aria-label={
@@ -164,106 +201,98 @@ export default function ComingSoon() {
                   ? `${time.days} days, ${time.hours} hours, ${time.minutes} minutes and ${time.seconds} seconds until launch`
                   : "Countdown to launch"
               }
-              className="dz-rise mt-10 grid grid-cols-4 divide-x divide-[#17120f]/10 rounded-2xl border border-[#17120f]/[0.07] bg-white/70 py-5 shadow-[0_18px_40px_-24px_rgba(23,18,15,0.3)] sm:py-6"
+              className="dz-rise mt-10 overflow-hidden rounded-2xl border border-[#17120f]/[0.07] bg-white/70 text-left shadow-[0_18px_40px_-24px_rgba(23,18,15,0.3)]"
               style={delay(400)}
             >
-              {units.map((u) => (
-                <div key={u.label} className="flex flex-col items-center px-2 sm:px-6 lg:items-start">
-                  <span
-                    aria-hidden
-                    className="text-[clamp(1.9rem,4.6vw,3.25rem)] font-extrabold leading-none tracking-[-0.045em] tabular-nums"
-                  >
-                    {u.value}
+              <div className="flex items-center justify-between gap-4 border-b border-[#17120f]/10 bg-[#17120f]/[0.03] px-4 py-3 sm:px-6">
+                <div className="flex items-center gap-3">
+                  <span className="relative flex size-2.5 shrink-0">
+                    <span className="absolute inline-flex size-full rounded-full bg-[#c8161d] opacity-60 motion-safe:animate-ping" />
+                    <span className="relative inline-flex size-2.5 rounded-full bg-[#c8161d]" />
                   </span>
-                  <span className="mt-2.5 text-xs text-[#6b645c] sm:text-sm">
-                    {u.label}
+                  <p className="text-xs leading-tight text-[#6b645c] sm:text-sm">
+                    Launching on
+                    <span className="mt-0.5 block text-[15px] font-extrabold tracking-[-0.02em] text-[#17120f] sm:text-base">
+                      {launchLabel}
+                    </span>
+                  </p>
+                </div>
+
+                {/* date tile */}
+                <div
+                  aria-hidden
+                  className="flex w-12 shrink-0 flex-col items-center overflow-hidden rounded-lg border border-[#17120f]/10 bg-white text-[#17120f] shadow-[0_6px_14px_-8px_rgba(23,18,15,0.5)]"
+                >
+                  <span className="w-full bg-[#c8161d] py-px text-center text-[9px] font-semibold uppercase tracking-[0.12em] text-white">
+                    {launchMonth}
+                  </span>
+                  <span className="py-0.5 text-lg font-extrabold leading-none tracking-[-0.04em]">
+                    {launchDay}
                   </span>
                 </div>
-              ))}
+              </div>
+
+              <div className="grid grid-cols-4 divide-x divide-[#17120f]/10 py-5 sm:py-6">
+                {units.map((u) => (
+                  <div
+                    key={u.label}
+                    className="flex flex-col items-center px-2 sm:px-6 lg:items-start"
+                  >
+                    <span
+                      aria-hidden
+                      className="text-[clamp(1.9rem,4.6vw,3.25rem)] font-extrabold leading-none tracking-[-0.045em] tabular-nums"
+                    >
+                      {u.value}
+                    </span>
+                    <span className="mt-2.5 text-xs text-[#6b645c] sm:text-sm">
+                      {u.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
 
+            {/* FOLLOW BUTTON */}
             <div
-              className="dz-rise mt-8 flex flex-col items-center gap-x-7 gap-y-5 sm:flex-row sm:flex-wrap sm:justify-center lg:justify-start"
+              className="dz-rise mt-6 flex justify-center lg:justify-start"
               style={delay(550)}
             >
               <a
                 href={FACEBOOK_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[#c8161d] px-7 sm:w-auto text-sm font-semibold text-white transition-colors hover:bg-[#a61218] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17120f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f7f5f0]"
+                aria-label="Follow Defenders Zone on Facebook"
+                className="group inline-flex h-[52px] w-full items-center justify-center gap-3 rounded-full border border-[#17120f]/15 bg-white px-6 text-[#17120f] shadow-[0_1px_2px_rgba(23,18,15,0.06)] transition-all duration-300 hover:border-[#17120f] hover:bg-[#17120f] hover:text-[#f7f5f0] hover:shadow-[0_16px_30px_-14px_rgba(23,18,15,0.55)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17120f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f7f5f0] sm:w-auto sm:min-w-[260px]"
               >
-                <FacebookIcon className="size-[18px]" />
-                Follow on Facebook
-              </a>
-
-              <span aria-hidden className="hidden h-9 w-px bg-[#17120f]/15 sm:block" />
-
-              <div className="flex items-center gap-3 text-left">
-                <span className="relative flex size-2.5">
-                  <span className="absolute inline-flex size-full rounded-full bg-[#c8161d] opacity-60 motion-safe:animate-ping" />
-                  <span className="relative inline-flex size-2.5 rounded-full bg-[#c8161d]" />
+                <FacebookLogo className="size-6 shrink-0" />
+                <span className="text-[15px] font-semibold tracking-[-0.01em]">
+                  Follow on Facebook
                 </span>
-                <div className="leading-tight">
-                  <p className="text-xs text-[#6b645c]">Launching on</p>
-                  <p className="mt-0.5 text-base font-extrabold tracking-[-0.02em]">
-                    {launchLabel}
-                  </p>
-                </div>
-              </div>
+                <ArrowIcon className="size-4 shrink-0 opacity-50 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+              </a>
             </div>
           </div>
 
-          {/* arch photo */}
-          <div className="dz-rise relative mx-auto w-full max-w-[360px] lg:max-w-[420px]" style={delay(300)}>
+          {/* PHOTO: clean arch, nothing covering the bike */}
+          <div
+            className="dz-rise relative mx-auto w-full max-w-[360px] lg:max-w-[420px]"
+            style={delay(300)}
+          >
             {/* offset outline */}
             <div
               aria-hidden
               className="absolute inset-0 translate-x-4 -translate-y-3 rounded-t-[999px] rounded-b-[28px] border border-[#17120f]/20"
             />
-            <div className="relative aspect-[3/4.1] overflow-hidden rounded-t-[999px] rounded-b-[28px] bg-[#d9d4ca]">
+            <div className="relative aspect-[4/4.7] overflow-hidden rounded-t-[999px] rounded-b-[28px] bg-[#d9d4ca]">
               <Image
                 src={RIDER_IMAGE}
                 alt="Rider in a red helmet leaning on a red Honda adventure motorcycle"
                 fill
                 priority
                 sizes="(min-width: 1024px) 420px, 360px"
-                className="object-cover object-[64%_58%] [filter:saturate(0.92)_contrast(1.04)]"
-              />
-              {/* soft warm wash to sit the photo in the palette */}
-              <div
-                aria-hidden
-                className="absolute inset-0 bg-gradient-to-t from-[#17120f]/25 via-transparent to-[#f7f5f0]/10"
+                className="object-cover object-[30%_62%] [filter:saturate(0.95)_contrast(1.03)]"
               />
             </div>
-
-            {/* rotating badge, links to Facebook */}
-            <a
-              href={FACEBOOK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Follow Defenders Zone on Facebook"
-              className="group absolute -left-3 bottom-14 grid size-[112px] place-items-center rounded-full bg-[#f7f5f0] shadow-[0_14px_30px_-12px_rgba(23,18,15,0.4)] ring-1 ring-[#17120f]/10 lg:-left-12"
-            >
-              <svg
-                viewBox="0 0 112 112"
-                aria-hidden
-                className="absolute inset-0 text-[#17120f] motion-safe:animate-[spin_22s_linear_infinite]"
-              >
-                <defs>
-                  <path id="dz-ring" d="M56 56 m-40 0 a40 40 0 1 1 80 0 a40 40 0 1 1 -80 0" />
-                </defs>
-                <text fontSize="9.5" fontWeight="600" fill="currentColor">
-                  <textPath href="#dz-ring" textLength="248" lengthAdjust="spacing">
-                    FOLLOW US ON FACEBOOK • DEFENDERS ZONE •
-                  </textPath>
-                </text>
-              </svg>
-              <span className="grid size-11 place-items-center rounded-full bg-[#c8161d] text-white transition-transform group-hover:scale-105">
-                <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M7 17 17 7M8 7h9v9" />
-                </svg>
-              </span>
-            </a>
           </div>
         </div>
       </div>
