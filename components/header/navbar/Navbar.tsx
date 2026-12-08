@@ -1,12 +1,73 @@
-import React from 'react'
-import TopBar from './TopBar'
+"use client"
+
+import * as React from "react"
+import { Menu, MessageCircle } from "lucide-react"
+import TopBar from "@/components/header/topbar/TopBar"
+import BrandLogo from "@/components/header/navbar/brandLogo/BrandLogo"
+import NavLinks from "@/components/header/navbar/navLinks/NavLinks"
+import NavBtn from "@/components/header/navbar/navBtn/NavBtn"
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
+import { siteConfig } from "@/config/site"
+import { getWhatsAppUrl } from "@/lib/whatsapp"
 
 const Navbar = () => {
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
+
   return (
-    <div>
-        <TopBar/>
-        
-    </div>
+    <header className="sticky top-0 z-40 border-b border-border bg-white/95 backdrop-blur supports-backdrop-filter:bg-white/85">
+      <TopBar />
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-2 md:hidden">
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+            <SheetTrigger
+              aria-label="Open menu"
+              className="inline-flex size-11 items-center justify-center rounded-xl text-ink transition-colors hover:bg-muted"
+            >
+              <Menu className="size-5" />
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[82vw] max-w-xs bg-white p-0">
+              <SheetHeader className="border-b border-border px-4 py-3">
+                <SheetTitle>
+                  <BrandLogo onClick={() => setMobileMenuOpen(false)} />
+                </SheetTitle>
+              </SheetHeader>
+              <div className="flex flex-1 flex-col justify-between p-4">
+                <NavLinks
+                  orientation="vertical"
+                  onLinkClick={() => setMobileMenuOpen(false)}
+                />
+                <div className="border-t border-border pt-4">
+                  <a
+                    href={getWhatsAppUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+                  >
+                    <MessageCircle className="size-4" />
+                    <span>WhatsApp {siteConfig.phoneDisplay}</span>
+                  </a>
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
+
+        <BrandLogo />
+
+        <div className="hidden md:block">
+          <NavLinks orientation="horizontal" />
+        </div>
+
+        <NavBtn />
+      </div>
+    </header>
   )
 }
 

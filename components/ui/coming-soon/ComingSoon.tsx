@@ -120,9 +120,12 @@ export default function ComingSoon() {
 
   // Start on the client only, so server and client HTML never mismatch.
   useEffect(() => {
-    setTime(getTimeLeft());
+    const init = setTimeout(() => setTime(getTimeLeft()), 0);
     const id = setInterval(() => setTime(getTimeLeft()), 1000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(init);
+      clearInterval(id);
+    };
   }, []);
 
   const units = [

@@ -1,17 +1,34 @@
-import Navbar from "@/components/header/navbar/Navbar"
-import type { Metadata } from "next"
-// import ComingSoon from "@/components/ui/coming-soon/ComingSoon"
+import { Suspense } from "react"
+import Carousel from "@/components/carousel/Carousel"
+import Category from "@/components/category/Category"
+import { HowToOrder } from "@/components/home/HowToOrder"
+import { ProductGrid } from "@/components/product/ProductGrid"
+import { products } from "@/data/products"
 
-export const metadata: Metadata = {
-  title: "Defenders Zone | Coming soon",
-  description:
-    "Defenders Zone is launching soon. Leave your email and we'll tell you the day we open.",
+function ProductsFallback() {
+  return (
+    <section
+      id="products"
+      className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 lg:px-8 lg:py-14"
+    >
+      <h2 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+        Shop by category
+      </h2>
+      <div className="mt-6">
+        <ProductGrid products={products} />
+      </div>
+    </section>
+  )
 }
 
 export default function Page() {
   return (
-    <div className="max-w-7xl mx-auto">
-      <Navbar />
-    </div>
+    <>
+      <Carousel />
+      <Suspense fallback={<ProductsFallback />}>
+        <Category />
+      </Suspense>
+      <HowToOrder />
+    </>
   )
 }

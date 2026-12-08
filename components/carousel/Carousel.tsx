@@ -1,0 +1,149 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+import Autoplay from "embla-carousel-autoplay"
+import {
+  Carousel as ShadcnCarousel,
+  CarouselContent,
+  CarouselItem,
+  type CarouselApi,
+} from "@/components/ui/carousel"
+import { banners } from "@/data/banners"
+import { cn } from "@/lib/utils"
+
+function subscribeReducedMotion(callback: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+  mq.addEventListener("change", callback)
+  return () => mq.removeEventListener("change", callback)
+}
+
+function getReducedMotionSnapshot() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
+function getReducedMotionServerSnapshot() {
+  return false
+}
+
+const Carousel = () => {
+  const [api, setApi] = React.useState<CarouselApi>()
+  const [selectedIndex, setSelectedIndex] = React.useState(0)
+  const reducedMotion = React.useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  )
+
+  const autoplayPlugin = React.useMemo(
+    () =>
+      Autoplay({
+        delay: 3000,
+        stopOnInteraction: false,
+        stopOnMouseEnter: true,
+      }),
+    []
+  )
+
+  React.useEffect(() => {
+    if (!api) return
+    const onSelect = () => setSelectedIndex(api.selectedScrollSnap())
+    api.on("select", onSelect)
+    api.on("reInit", onSelect)
+    return () => {
+      api.off("select", onSelect)
+      api.off("reInit", onSelect)
+    }
+  }, [api])
+
+  return (
+    <section
+      aria-label="Featured promotions"
+      className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8"
+    >
+      <div className="relative overflow-hidden rounded-2xl bg-ink">
+        <ShadcnCarousel
+          setApi={setApi}
+          opts={{
+            loop: true,
+            duration: reducedMotion ? 0 : 25,
+          }}
+          plugins={[autoplayPlugin]}
+          className="w-full"
+        >
+          <CarouselContent className="ml-0">
+            {banners.map((banner) => (
+              <CarouselItem key={banner.id} className="pl-0">
+                <div className="relative md:flex md:min-h-[340px] md:items-center lg:min-h-[420px]">
+                  {/* Image */}
+                  <div className="relative h-52 min-[420px]:h-60 sm:h-72 md:absolute md:inset-0 md:h-auto">
+                    <img
+                      src={banner.image}
+                      alt={banner.alt}
+                      className="size-full object-cover object-right md:object-center"
+                    />
+                    {/* Mobile: niche dike card er rong e fade */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent md:hidden" />
+                    {/* Desktop: ager moto left to right gradient */}
+                    <div className="absolute inset-0 hidden bg-gradient-to-r from-ink/90 via-ink/65 to-ink/20 md:block" />
+                  </div>
+
+                  {/* Text */}
+                  <div className="relative z-10 -mt-14 px-5 pb-16 sm:px-8 md:mt-0 md:max-w-xl md:px-10 md:py-10 md:pb-10 lg:px-14">
+                    <span className="inline-block rounded-full bg-brand px-3 py-1 text-[11px] font-bold tracking-wider text-white uppercase">
+                      {banner.eyebrow}
+                    </span>
+                    <h1 className="mt-3 text-[26px] leading-tight font-bold tracking-tight text-white sm:text-3xl md:text-4xl lg:text-5xl">
+                      {banner.title}
+                    </h1>
+                    <p className="mt-2 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
+                      {banner.subtitle}
+                    </p>
+                    <div className="mt-5">
+                      <Link
+                        href={banner.ctaHref}
+                        className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-dark sm:w-auto"
+                      >
+                        {banner.ctaLabel}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        </ShadcnCarousel>
+
+        <div
+          className="absolute bottom-1 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 md:bottom-3"
+          role="tablist"
+          aria-label="Slide pagination"
+        >
+          {banners.map((banner, index) => {
+            const active = index === selectedIndex
+            return (
+              <button
+                key={banner.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={`Go to slide ${index + 1}`}
+                onClick={() => api?.scrollTo(index)}
+                className="inline-flex size-11 items-center justify-center"
+              >
+                <span
+                  className={cn(
+                    "block h-2 rounded-full transition-all",
+                    active ? "w-6 bg-brand" : "w-2 bg-white/60 hover:bg-white"
+                  )}
+                />
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default Carousel
