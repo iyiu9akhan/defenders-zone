@@ -1,4 +1,6 @@
-export type CategorySlug = "ankle" | "crew" | "sports" | "formal"
+export type SockLength = "Short" | "Semi Long" | "Long"
+export type CategorySlug = SockLength
+export type ProductBrand = "Redtape" | "Nike"
 
 export interface CategoryItem {
   slug: CategorySlug
@@ -17,10 +19,14 @@ export interface Banner {
   alt: string
 }
 
-export type SockSize = "M (39–42)" | "L (43–45)" | "Free size"
+export const SOCK_LENGTHS: readonly SockLength[] = [
+  "Short",
+  "Semi Long",
+  "Long",
+] as const
 
 export interface ProductSizeOption {
-  label: SockSize
+  label: SockLength
   inStock: boolean
 }
 
@@ -33,10 +39,13 @@ export interface ProductColorOption {
 
 export interface Product {
   id: string
+  code: string
   slug: string
   name: string
+  brand: ProductBrand
   category: CategorySlug
   price: number
+  packSize?: number
   shortDescription: string
   description: string
   features: string[]
@@ -44,12 +53,6 @@ export interface Product {
   care: string
   colors: ProductColorOption[]
   sizes: ProductSizeOption[]
-}
-
-export interface SizeGuideRow {
-  size: SockSize
-  euSize: string
-  footLengthCm: string
 }
 
 export interface NavLinkItem {

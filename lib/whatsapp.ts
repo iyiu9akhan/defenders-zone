@@ -18,11 +18,13 @@ export function buildProductOrderMessage(
 ): string {
   return [
     `Hello ${siteConfig.brandName}, I want to buy:`,
-    `${product.name} - ${formatPrice(product.price)}`,
+    `${product.name} (${product.code})`,
+    `Brand: ${product.brand}`,
+    `Price: ${formatPrice(product.price)}`,
     productUrl,
     "",
     "Color:",
-    "Size:",
+    "Size (Length):",
     "Quantity:",
   ].join("\n")
 }
@@ -33,7 +35,9 @@ export function buildRestockInquiryMessage(
 ): string {
   return [
     `Hello ${siteConfig.brandName}, I want to ask about restock:`,
-    `${product.name} - ${formatPrice(product.price)}`,
+    `${product.name} (${product.code})`,
+    `Brand: ${product.brand}`,
+    `Price: ${formatPrice(product.price)}`,
     productUrl,
   ].join("\n")
 }

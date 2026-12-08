@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
-  <rect width="600" height="600" fill="#F4F4F6"/>
-  <ellipse cx="315" cy="470" rx="140" ry="22" fill="#000000" fill-opacity="0.07"/>
-  <path d="M235 210h105v130c0 20 9 39 25 51l48 36c20 15 24 44 9 64-13 18-37 24-58 15l-102-43c-17-7-27-24-27-42V210z" fill="#C8102E"/>
-  <rect x="235" y="210" width="105" height="22" fill="#ffffff" fill-opacity="0.22"/>
-  <rect x="235" y="238" width="105" height="8" fill="#ffffff" fill-opacity="0.18"/>
-  <text x="300" y="545" text-anchor="middle" fill="#17171A" fill-opacity="0.45" font-family="sans-serif" font-size="18" font-weight="600">APEX ANKLE</text>
-</svg>

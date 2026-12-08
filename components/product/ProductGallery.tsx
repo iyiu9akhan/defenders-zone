@@ -7,33 +7,22 @@ import {
   CarouselItem,
   type CarouselApi,
 } from "@/components/ui/carousel"
+import { SafeImage } from "@/components/ui/SafeImage"
 import { cn } from "@/lib/utils"
-import type { ProductColorOption } from "@/types"
 
-interface GallerySlide {
-  src: string
+interface ProductGalleryProps {
+  images: string[]
+  productName: string
   colorName: string
   inStock: boolean
 }
 
-interface ProductGalleryProps {
-  colors: ProductColorOption[]
-  productName: string
-}
-
-export function ProductGallery({ colors, productName }: ProductGalleryProps) {
-  const slides = React.useMemo<GallerySlide[]>(
-    () =>
-      colors.flatMap((color) =>
-        color.images.map((src) => ({
-          src,
-          colorName: color.name,
-          inStock: color.inStock,
-        }))
-      ),
-    [colors]
-  )
-
+export function ProductGallery({
+  images,
+  productName,
+  colorName,
+  inStock,
+}: ProductGalleryProps) {
   const [selectedIndex, setSelectedIndex] = React.useState(0)
   const [mobileApi, setMobileApi] = React.useState<CarouselApi>()
 
@@ -46,26 +35,46 @@ export function ProductGallery({ colors, productName }: ProductGalleryProps) {
     }
   }, [mobileApi])
 
-  const activeSlide = slides[selectedIndex] ?? slides[0]
+  if (images.length === 0) {
+    return (
+      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#F4F4F6]">
+        <SafeImage
+          src="/products/placeholder.svg"
+          alt={`${productName} in ${colorName}`}
+          width={1200}
+          height={1200}
+          className="size-full object-cover"
+        />
+        <span className="absolute bottom-4 left-4 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs">
+          {colorName}
+          {!inStock ? " · Out of stock" : ""}
+        </span>
+      </div>
+    )
+  }
+
+  const activeImage = images[selectedIndex] ?? images[0]
 
   return (
     <div>
-      {/* Mobile: large swipeable gallery across all colors */}
+      {/* Mobile: large swipeable gallery */}
       <div className="md:hidden">
         <div className="overflow-hidden rounded-2xl bg-[#F4F4F6]">
-          <Carousel setApi={setMobileApi} opts={{ loop: slides.length > 1 }}>
+          <Carousel setApi={setMobileApi} opts={{ loop: images.length > 1 }}>
             <CarouselContent className="ml-0">
-              {slides.map((slide, idx) => (
-                <CarouselItem key={`${slide.src}-${idx}`} className="pl-0">
+              {images.map((src, idx) => (
+                <CarouselItem key={`${src}-${idx}`} className="pl-0">
                   <div className="relative aspect-square w-full">
-                    <img
-                      src={slide.src}
-                      alt={`${productName} in ${slide.colorName}`}
+                    <SafeImage
+                      src={src}
+                      alt={`${productName} in ${colorName} - view ${idx + 1}`}
+                      width={1200}
+                      height={1200}
                       className="size-full object-cover"
                     />
-                    <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-ink backdrop-blur-xs">
-                      {slide.colorName}
-                      {!slide.inStock ? " (Out of stock)" : ""}
+                    <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-ink shadow-xs">
+                      {colorName}
+                      {!inStock ? " · Out of stock" : ""}
                     </span>
                   </div>
                 </CarouselItem>
@@ -74,13 +83,13 @@ export function ProductGallery({ colors, productName }: ProductGalleryProps) {
           </Carousel>
         </div>
 
-        {slides.length > 1 && (
+        {images.length > 1 && (
           <div className="mt-2 flex flex-wrap items-center justify-center gap-1">
-            {slides.map((slide, idx) => (
+            {images.map((_, idx) => (
               <button
-                key={`${slide.src}-dot-${idx}`}
+                key={idx}
                 type="button"
-                aria-label={`View ${slide.colorName} image ${idx + 1}`}
+                aria-label={`View ${colorName} image ${idx + 1}`}
                 onClick={() => mobileApi?.scrollTo(idx)}
                 className="inline-flex size-11 items-center justify-center"
               >
@@ -99,14 +108,14 @@ export function ProductGallery({ colors, productName }: ProductGalleryProps) {
       {/* Desktop: thumbnails on left, main image with color label on right */}
       <div className="hidden gap-4 md:flex">
         <div className="flex w-20 shrink-0 flex-col gap-2.5">
-          {slides.map((slide, idx) => {
+          {images.map((src, idx) => {
             const active = idx === selectedIndex
             return (
               <button
-                key={`${slide.src}-thumb-${idx}`}
+                key={`${src}-thumb-${idx}`}
                 type="button"
                 onClick={() => setSelectedIndex(idx)}
-                aria-label={`Select ${slide.colorName} view ${idx + 1}`}
+                aria-label={`Select ${colorName} view ${idx + 1}`}
                 className={cn(
                   "group relative aspect-square overflow-hidden rounded-xl border-2 bg-[#F4F4F6] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
                   active
@@ -114,9 +123,11 @@ export function ProductGallery({ colors, productName }: ProductGalleryProps) {
                     : "border-transparent hover:border-border"
                 )}
               >
-                <img
-                  src={slide.src}
-                  alt={`${productName} - ${slide.colorName}`}
+                <SafeImage
+                  src={src}
+                  alt={`${productName} - ${colorName} thumbnail ${idx + 1}`}
+                  width={1200}
+                  height={1200}
                   className="size-full object-cover"
                 />
               </button>
@@ -125,19 +136,17 @@ export function ProductGallery({ colors, productName }: ProductGalleryProps) {
         </div>
 
         <div className="relative aspect-square flex-1 overflow-hidden rounded-2xl bg-[#F4F4F6]">
-          {activeSlide && (
-            <>
-              <img
-                src={activeSlide.src}
-                alt={`${productName} in ${activeSlide.colorName}`}
-                className="size-full object-cover"
-              />
-              <span className="absolute bottom-4 left-4 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs">
-                {activeSlide.colorName}
-                {!activeSlide.inStock ? " · Out of stock" : ""}
-              </span>
-            </>
-          )}
+          <SafeImage
+            src={activeImage}
+            alt={`${productName} in ${colorName}`}
+            width={1200}
+            height={1200}
+            className="size-full object-cover"
+          />
+          <span className="absolute bottom-4 left-4 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs">
+            {colorName}
+            {!inStock ? " · Out of stock" : ""}
+          </span>
         </div>
       </div>
     </div>

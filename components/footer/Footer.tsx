@@ -2,7 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowUpRight, Mail, MessageCircle } from "lucide-react"
 import { siteConfig } from "@/config/site"
-import { categories } from "@/data/categories"
+import { getActiveCategories } from "@/data/categories"
 import { getWhatsAppUrl } from "@/lib/whatsapp"
 
 const SUPPORT_EMAIL = "support@defenderszone.com"
@@ -60,9 +60,9 @@ export function Footer() {
           <nav aria-label="Categories">
             <h2 className="text-sm font-bold tracking-wider uppercase">Categories</h2>
             <ul className="mt-3">
-              {categories.map((cat) => (
+              {getActiveCategories().map((cat) => (
                 <li key={cat.slug}>
-                  <Link href={`/?category=${cat.slug}#products`} className={linkClass}>
+                  <Link href={`/?category=${encodeURIComponent(cat.slug)}#products`} className={linkClass}>
                     {cat.name}
                   </Link>
                 </li>

@@ -30,6 +30,11 @@ export function ProductDetails({
   product,
   relatedProducts,
 }: ProductDetailsProps) {
+  const defaultColor =
+    product.colors.find((c) => c.inStock) ??
+    product.colors[0]
+  const [selectedColor, setSelectedColor] = React.useState(defaultColor)
+
   const fallbackUrl = `${siteConfig.siteUrl}/products/${product.slug}`
   const productUrl = React.useSyncExternalStore(
     subscribeLocation,
@@ -60,14 +65,38 @@ export function ProductDetails({
 
         <div className="mt-4 grid grid-cols-1 gap-8 md:grid-cols-12 lg:gap-12">
           <div className="md:col-span-7">
-            <ProductGallery colors={product.colors} productName={product.name} />
+            <ProductGallery
+              key={selectedColor.name}
+              images={selectedColor.images}
+              productName={product.name}
+              colorName={selectedColor.name}
+              inStock={selectedColor.inStock}
+            />
           </div>
 
           <div className="flex flex-col gap-6 md:col-span-5">
             <div>
-              <span className="inline-block rounded-full bg-brand-soft px-3 py-1 text-xs font-bold tracking-wider text-brand uppercase">
-                {product.category}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-block rounded-full bg-brand-soft px-3 py-1 text-xs font-bold tracking-wider text-brand uppercase">
+                  {product.brand}
+                </span>
+                <span className="inline-block rounded-full bg-muted px-3 py-1 text-xs font-semibold text-ink">
+                  {product.category}
+                </span>
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Code: {product.code}
+                </span>
+                {product.packSize && (
+                  <span className="inline-block rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold text-ink">
+                    Pack of {product.packSize}
+                  </span>
+                )}
+                {isOutOfStock && (
+                  <span className="inline-block rounded-full bg-ink px-3 py-1 text-xs font-bold tracking-wide text-white">
+                    Stock Out
+                  </span>
+                )}
+              </div>
               <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                 {product.name}
               </h1>
@@ -79,7 +108,12 @@ export function ProductDetails({
               </p>
             </div>
 
-            <ProductStockInfo colors={product.colors} sizes={product.sizes} />
+            <ProductStockInfo
+              colors={product.colors}
+              selectedColorName={selectedColor.name}
+              onSelectColor={setSelectedColor}
+              sizes={product.sizes}
+            />
 
             <div className="hidden pt-1 md:block">
               <a

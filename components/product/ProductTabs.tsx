@@ -3,7 +3,6 @@
 import * as React from "react"
 import { ChevronDown } from "lucide-react"
 import { siteConfig } from "@/config/site"
-import { sizeGuideRows } from "@/data/size-guide"
 import { cn } from "@/lib/utils"
 import type { Product } from "@/types"
 
@@ -11,11 +10,10 @@ interface ProductTabsProps {
   product: Product
 }
 
-type InfoSectionKey = "description" | "size-guide" | "delivery"
+type InfoSectionKey = "description" | "delivery"
 
 const sections: { key: InfoSectionKey; label: string }[] = [
   { key: "description", label: "Description" },
-  { key: "size-guide", label: "Size guide" },
   { key: "delivery", label: "Delivery" },
 ]
 
@@ -45,39 +43,18 @@ function DescriptionContent({ product }: { product: Product }) {
         <dl className="divide-y divide-border border-y border-border text-sm">
           <div className="grid grid-cols-3 gap-4 py-3">
             <dt className="font-semibold text-ink">Fabric</dt>
-            <dd className="col-span-2 text-muted-foreground">{product.fabric}</dd>
+            <dd className="col-span-2 text-muted-foreground">
+              {product.fabric}
+            </dd>
           </div>
           <div className="grid grid-cols-3 gap-4 py-3">
             <dt className="font-semibold text-ink">Care</dt>
-            <dd className="col-span-2 text-muted-foreground">{product.care}</dd>
+            <dd className="col-span-2 text-muted-foreground">
+              {product.care}
+            </dd>
           </div>
         </dl>
       </div>
-    </div>
-  )
-}
-
-function SizeGuideContent() {
-  return (
-    <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-border bg-[#FAFAFB] text-ink">
-          <tr>
-            <th className="px-4 py-3 font-semibold">Size</th>
-            <th className="px-4 py-3 font-semibold">EU size</th>
-            <th className="px-4 py-3 font-semibold">Foot length in cm</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border text-muted-foreground">
-          {sizeGuideRows.map((row) => (
-            <tr key={row.size}>
-              <td className="px-4 py-3 font-semibold text-ink">{row.size}</td>
-              <td className="px-4 py-3">{row.euSize}</td>
-              <td className="px-4 py-3">{row.footLengthCm}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   )
 }
@@ -86,7 +63,10 @@ function DeliveryContent() {
   return (
     <dl className="divide-y divide-border border-y border-border text-sm">
       {siteConfig.deliveryInfo.map((row) => (
-        <div key={row.label} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-3 sm:gap-4">
+        <div
+          key={row.label}
+          className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-3 sm:gap-4"
+        >
           <dt className="font-semibold text-ink">{row.label}</dt>
           <dd className="text-muted-foreground sm:col-span-2">{row.value}</dd>
         </div>
@@ -96,13 +76,13 @@ function DeliveryContent() {
 }
 
 export function ProductTabs({ product }: ProductTabsProps) {
-  const [activeTab, setActiveTab] = React.useState<InfoSectionKey>("description")
+  const [activeTab, setActiveTab] =
+    React.useState<InfoSectionKey>("description")
   const [openAccordion, setOpenAccordion] =
     React.useState<InfoSectionKey | null>("description")
 
   function renderContent(key: InfoSectionKey) {
     if (key === "description") return <DescriptionContent product={product} />
-    if (key === "size-guide") return <SizeGuideContent />
     return <DeliveryContent />
   }
 
@@ -159,9 +139,7 @@ export function ProductTabs({ product }: ProductTabsProps) {
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={`accordion-${section.key}`}
-                onClick={() =>
-                  setOpenAccordion(isOpen ? null : section.key)
-                }
+                onClick={() => setOpenAccordion(isOpen ? null : section.key)}
                 className="flex min-h-12 w-full items-center justify-between py-3 text-left text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
               >
                 <span>{section.label}</span>

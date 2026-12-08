@@ -29,7 +29,9 @@ const Category = () => {
     if (slug === "all") {
       router.replace("/#products", { scroll: false })
     } else {
-      router.replace(`/?category=${slug}#products`, { scroll: false })
+      router.replace(`/?category=${encodeURIComponent(slug)}#products`, {
+        scroll: false,
+      })
     }
   }
 
