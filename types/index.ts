@@ -45,7 +45,6 @@ export interface Product {
   brand: ProductBrand
   category: CategorySlug
   price: number
-  packSize?: number
   shortDescription: string
   description: string
   features: string[]

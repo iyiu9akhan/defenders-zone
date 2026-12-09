@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowUpRight, Mail, MessageCircle } from "lucide-react"
+import { HomeLogoLink } from "@/components/header/navbar/brandLogo/HomeLogoLink"
 import { siteConfig } from "@/config/site"
 import { getActiveCategories } from "@/data/categories"
 import { getWhatsAppUrl } from "@/lib/whatsapp"
@@ -34,7 +35,7 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.2fr_0.8fr_0.8fr_1.4fr] lg:gap-x-10">
           {/* Logo */}
           <div className="col-span-2 space-y-4 lg:col-span-1">
-            <Link href="/" className="inline-flex items-center gap-3">
+            <HomeLogoLink className="inline-flex items-center gap-3">
               <span
                 className="inline-flex shrink-0 items-center justify-center rounded-[10px] px-1 pt-2"
                 style={{ backgroundColor: "#ffffff" }}
@@ -50,7 +51,7 @@ export function Footer() {
               <span className="font-brand text-[26px] leading-none font-bold tracking-wider text-white uppercase sm:text-[29px]">
                 {siteConfig.brandName}
               </span>
-            </Link>
+            </HomeLogoLink>
             <p className="max-w-sm text-sm leading-relaxed text-white/70">
               {siteConfig.tagline}
             </p>

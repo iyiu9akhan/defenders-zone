@@ -12,6 +12,10 @@ export function buildGeneralChatMessage(): string {
   return `Hello ${siteConfig.brandName}, I want to know more about your socks.`
 }
 
+export function buildSupportMessage(): string {
+  return `Hello ${siteConfig.brandName}, I need support.`
+}
+
 export function buildProductOrderMessage(
   product: Product,
   productUrl: string

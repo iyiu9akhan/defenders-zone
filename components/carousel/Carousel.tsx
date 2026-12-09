@@ -74,7 +74,7 @@ const Carousel = () => {
           <CarouselContent className="ml-0">
             {banners.map((banner) => (
               <CarouselItem key={banner.id} className="pl-0">
-                <div className="relative md:flex md:min-h-[340px] md:items-center lg:min-h-[420px]">
+                <div className="relative md:flex md:min-h-85 md:items-center lg:min-h-105">
                   {/* Image */}
                   <div className="relative h-52 min-[420px]:h-60 sm:h-72 md:absolute md:inset-0 md:h-auto">
                     <img
@@ -83,9 +83,9 @@ const Carousel = () => {
                       className="size-full object-cover object-right md:object-center"
                     />
                     {/* Mobile: niche dike card er rong e fade */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent md:hidden" />
+                    <div className="absolute inset-0 bg-linear-to-t from-ink via-ink/40 to-transparent md:hidden" />
                     {/* Desktop: ager moto left to right gradient */}
-                    <div className="absolute inset-0 hidden bg-gradient-to-r from-ink/90 via-ink/65 to-ink/20 md:block" />
+                    <div className="absolute inset-0 hidden bg-linear-to-r from-ink/90 via-ink/65 to-ink/20 md:block" />
                   </div>
 
                   {/* Text */}

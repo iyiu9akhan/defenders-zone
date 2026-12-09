@@ -62,11 +62,15 @@ public/demo/             placeholder images
 - One component per file, PascalCase names, typed props.
 - Server components by default. Add `"use client"` only where there is state or browser APIs.
 - Content comes from `data/` and `config/`, not from inside JSX.
-- Prices are numbers, formatted with `lib/format.ts` as ৳.
+- Product code format: `DZ-<ABBR>-<NUMBER>`, abbreviated sock name, shown in the two-part `CODE` chip.
+- Price display: always use the shared `<Price />` component; the whole price (`৳` sign + English digits) is rendered in one Bangla-capable font with the `bengali` subset loaded, color `var(--brand)`, and the `৳` sign is scaled slightly (em-based) so its height matches the digits; never write `"BDT"`.
+- Do not show a `"Pack of 3"` badge.
 
 ## Navigation & URL state
 - Section links must work from any page (including product pages): use `/#products` and `/#how-to-order`, while `#contact` can stay `#contact` because the footer is on every page.
 - Footer category links open `/?category=<slug>#products` (e.g., `/?category=ankle#products`). The home page filter reads `category` from the URL via `useSearchParams` wrapped in `<Suspense>` (with the full product grid as fallback) so static export builds cleanly.
+- Route changes always load at the top (`ScrollToTop` component in the root layout; skip when the URL has a hash or only query params change); clicking the logo on the home page scrolls smoothly to the top (header and footer logo).
+- Top bar right side: "Need support?" + WhatsApp icon + number (opens WhatsApp support), and "Follow us" + Facebook icon linking to `https://www.facebook.com/profile.php?id=61572081826873`.
 
 ## Ordering
 - No cart. Buying happens on WhatsApp. Color and size are display-only stock info.

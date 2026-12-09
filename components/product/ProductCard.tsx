@@ -2,8 +2,9 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { ProductCode } from "@/components/product/ProductCode"
+import { Price } from "@/components/ui/Price"
 import { SafeImage } from "@/components/ui/SafeImage"
-import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Product } from "@/types"
 
@@ -51,14 +52,17 @@ export function ProductCard({ product }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col justify-between px-1 pt-3 pb-1">
         <div>
-          <p className="text-xs font-medium text-muted-foreground">
-            {product.brand} · Code: {product.code}
-          </p>
-          <h3 className="mt-0.5 text-sm font-bold text-ink transition-colors group-hover:text-brand sm:text-base">
+          <div className="flex flex-wrap items-center gap-1.5 justify-between">
+            <span className="text-xs font-medium text-muted-foreground">
+              {product.brand}
+            </span>
+            <ProductCode code={product.code} className="hidden md:block"/>
+          </div>
+          <h3 className="mt-1.5 text-sm font-bold text-ink transition-colors group-hover:text-brand sm:text-base line-clamp-2 md:line-clamp-1">
             {product.name}
           </h3>
-          <p className="mt-1 text-sm font-bold text-ink sm:text-base">
-            {formatPrice(product.price)}
+          <p className="mt-1">
+            <Price amount={product.price} className="text-sm sm:text-base" />
           </p>
         </div>
 

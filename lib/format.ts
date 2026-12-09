@@ -1,3 +1,3 @@
 export function formatPrice(amount: number): string {
-  return `BDT ${Math.round(amount).toLocaleString("en-US")}`
+  return `৳ ${Math.round(amount).toLocaleString("en-US")}`
 }

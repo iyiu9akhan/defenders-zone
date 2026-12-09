@@ -3,13 +3,12 @@ import type { Product } from "@/types"
 export const products: Product[] = [
   {
     id: "dz-1001",
-    code: "DZ-1001",
+    code: "DZ-RTS-1001",
     slug: "redtape-short-socks",
     name: "Redtape Short Socks",
     brand: "Redtape",
     category: "Short",
-    price: 333, // TODO: owner to confirm real price
-    packSize: 3, // TODO: owner to confirm whether sold as a pack
+    price: 345, // TODO: owner to confirm real price
     shortDescription:
       "Short ribbed ankle socks with mesh ventilation and cushioned heel and toe.",
     description:
@@ -26,7 +25,7 @@ export const products: Product[] = [
         name: "White",
         hex: "#FFFFFF",
         inStock: true,
-        images: [1, 2, 3, 4, 5].map((n) => `/products/dz-1001/white-${n}.jpg`),
+        images: [1, 2, 3, 4].map((n) => `/products/DZ-RTS-1001/white-${n}.jpg`),
       },
       { name: "Black", hex: "#17171A", inStock: false, images: [] },
       { name: "Blue", hex: "#1D4ED8", inStock: false, images: [] },
@@ -36,13 +35,12 @@ export const products: Product[] = [
   },
   {
     id: "dz-1002",
-    code: "DZ-1002",
+    code: "DZ-RTSL-1002",
     slug: "redtape-semi-long-socks",
     name: "Redtape Semi Long Socks",
     brand: "Redtape",
     category: "Semi Long",
     price: 333, // TODO: owner to confirm real price
-    packSize: 3, // TODO: owner to confirm whether sold as a pack
     shortDescription:
       "Semi-long mid-calf socks with a taller ribbed cuff, mesh ventilation, and cushioned heel and toe.",
     description:
@@ -59,7 +57,7 @@ export const products: Product[] = [
         name: "White",
         hex: "#FFFFFF",
         inStock: true,
-        images: [1, 2, 3, 4].map((n) => `/products/dz-1002/white-${n}.jpg`),
+        images: [1, 2, 3, 4].map((n) => `/products/DZ-RTSL-1002/white-${n}.jpg`),
       },
       { name: "Black", hex: "#17171A", inStock: false, images: [] },
       { name: "Blue", hex: "#1D4ED8", inStock: false, images: [] },
@@ -69,13 +67,12 @@ export const products: Product[] = [
   },
   {
     id: "dz-1003",
-    code: "DZ-1003",
+    code: "DZ-NKSL-1003",
     slug: "nike-everyday-cushioned-crew-socks",
     name: "Nike Everyday Cushioned Crew Socks",
     brand: "Nike",
     category: "Semi Long",
     price: 999, // TODO: owner to confirm real price
-    packSize: 6, // TODO: owner to confirm; Nike sells this as a 6-pair pack
     // styleCode: "SX7666-010"
     shortDescription:
       "Cushioned crew socks with a thick terry sole and supportive arch band.",

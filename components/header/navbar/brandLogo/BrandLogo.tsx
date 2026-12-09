@@ -1,5 +1,5 @@
 import Image from "next/image"
-import Link from "next/link"
+import { HomeLogoLink } from "@/components/header/navbar/brandLogo/HomeLogoLink"
 import { siteConfig } from "@/config/site"
 import { cn } from "@/lib/utils"
 
@@ -15,8 +15,7 @@ const BrandLogo = ({
   className,
 }: BrandLogoProps) => {
   return (
-    <Link
-      href="/"
+    <HomeLogoLink
       onClick={onClick}
       className={cn(
         "inline-flex min-h-11 items-center gap-2 text-lg font-bold tracking-tight whitespace-nowrap",
@@ -35,7 +34,7 @@ const BrandLogo = ({
       <span className="font-brand text-[26px] leading-none font-bold tracking-wider uppercase">
         {siteConfig.brandName}
       </span>
-    </Link>
+    </HomeLogoLink>
   )
 }
 

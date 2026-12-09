@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
-import { Geist_Mono, Quicksand } from "next/font/google"
-import { Barlow_Condensed } from "next/font/google"
+import { Barlow_Condensed, Geist_Mono, Hind_Siliguri, Quicksand } from "next/font/google"
 
 import "./globals.css"
 import { Footer } from "@/components/footer/Footer"
 import Navbar from "@/components/header/navbar/Navbar"
+import { ScrollToTop } from "@/components/scroll/ScrollToTop"
 import { ThemeProvider } from "@/components/theme-provider"
 import { siteConfig } from "@/config/site"
 import { cn } from "@/lib/utils"
@@ -27,6 +27,12 @@ const brandFont = Barlow_Condensed({
   display: "swap",
 })
 
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-bangla",
+})
+
 export const metadata: Metadata = {
   title: `${siteConfig.brandName} | Everyday & Performance Socks`,
   description: siteConfig.tagline,
@@ -45,7 +51,8 @@ export default function RootLayout({
         "antialiased",
         quicksand.variable,
         fontMono.variable,
-        brandFont.variable
+        brandFont.variable,
+        hindSiliguri.variable
       )}
     >
       <body className="flex min-h-screen flex-col bg-white text-ink">
@@ -55,6 +62,7 @@ export default function RootLayout({
           forcedTheme="light"
           enableSystem={false}
         >
+          <ScrollToTop />
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />

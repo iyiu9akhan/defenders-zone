@@ -3,12 +3,13 @@
 import * as React from "react"
 import Link from "next/link"
 import { ArrowLeft, MessageCircle } from "lucide-react"
+import { ProductCode } from "@/components/product/ProductCode"
 import { ProductGallery } from "@/components/product/ProductGallery"
 import { ProductStockInfo } from "@/components/product/ProductStockInfo"
 import { ProductTabs } from "@/components/product/ProductTabs"
 import { RelatedProducts } from "@/components/product/RelatedProducts"
+import { Price } from "@/components/ui/Price"
 import { siteConfig } from "@/config/site"
-import { formatPrice } from "@/lib/format"
 import {
   buildProductOrderMessage,
   buildRestockInquiryMessage,
@@ -83,14 +84,7 @@ export function ProductDetails({
                 <span className="inline-block rounded-full bg-muted px-3 py-1 text-xs font-semibold text-ink">
                   {product.category}
                 </span>
-                <span className="text-xs font-semibold text-muted-foreground">
-                  Code: {product.code}
-                </span>
-                {product.packSize && (
-                  <span className="inline-block rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold text-ink">
-                    Pack of {product.packSize}
-                  </span>
-                )}
+                <ProductCode code={product.code} />
                 {isOutOfStock && (
                   <span className="inline-block rounded-full bg-ink px-3 py-1 text-xs font-bold tracking-wide text-white">
                     Stock Out
@@ -100,8 +94,8 @@ export function ProductDetails({
               <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                 {product.name}
               </h1>
-              <p className="mt-2 text-2xl font-bold text-ink">
-                {formatPrice(product.price)}
+              <p className="mt-2">
+                <Price amount={product.price} className="text-3xl" />
               </p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {product.shortDescription}
@@ -141,9 +135,7 @@ export function ProductDetails({
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
             <span className="block text-xs text-muted-foreground">Price</span>
-            <span className="text-lg font-bold text-ink">
-              {formatPrice(product.price)}
-            </span>
+            <Price amount={product.price} className="text-lg" />
           </div>
           <a
             href={whatsappHref}
