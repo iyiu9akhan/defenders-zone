@@ -8,7 +8,7 @@ export const products: Product[] = [
     name: "Redtape Short Socks",
     brand: "Redtape",
     category: "Short",
-    price: 345, // TODO: owner to confirm real price
+    price: 59, // TODO: owner to confirm real price
     shortDescription:
       "Short ribbed ankle socks with mesh ventilation and cushioned heel and toe.",
     description:
