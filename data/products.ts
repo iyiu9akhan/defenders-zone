@@ -8,7 +8,7 @@ export const products: Product[] = [
     name: "Redtape Short Socks",
     brand: "Redtape",
     category: "Short",
-    price: 59, // TODO: owner to confirm real price
+    price: 99, // TODO: owner to confirm real price
     shortDescription:
       "Short ribbed ankle socks with mesh ventilation and cushioned heel and toe.",
     description:
@@ -40,7 +40,7 @@ export const products: Product[] = [
     name: "Redtape Semi Long Socks",
     brand: "Redtape",
     category: "Semi Long",
-    price: 333, // TODO: owner to confirm real price
+    price: 119, // TODO: owner to confirm real price
     shortDescription:
       "Semi-long mid-calf socks with a taller ribbed cuff, mesh ventilation, and cushioned heel and toe.",
     description:
@@ -72,7 +72,7 @@ export const products: Product[] = [
     name: "Nike Everyday Cushioned Crew Socks",
     brand: "Nike",
     category: "Semi Long",
-    price: 999, // TODO: owner to confirm real price
+    price: 119, // TODO: owner to confirm real price
     // styleCode: "SX7666-010"
     shortDescription:
       "Cushioned crew socks with a thick terry sole and supportive arch band.",
