@@ -139,7 +139,9 @@ export function ProductDetails({
       <div className="sticky bottom-0 z-30 border-t border-border bg-white/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
-            <span className="block text-xs text-muted-foreground">Price</span>
+            <span className="font-secondary block text-xs font-normal text-muted-foreground">
+              Price
+            </span>
             <Price amount={product.price} className="text-lg" />
           </div>
           <a

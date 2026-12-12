@@ -31,11 +31,11 @@ export function HowToOrder() {
                   <div className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
                     <Icon className="size-5" />
                   </div>
-                  <span className="text-xs font-bold tracking-widest text-muted-foreground">
+                  <span className="text-xs font-semibold tracking-widest text-muted-foreground">
                     STEP {item.step}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-ink">{item.title}</h3>
+                <h3 className="text-base font-semibold text-ink">{item.title}</h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {item.description}
                 </p>

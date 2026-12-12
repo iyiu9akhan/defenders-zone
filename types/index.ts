@@ -16,6 +16,7 @@ export interface Banner {
   ctaLabel: string
   ctaHref: string
   image: string
+  mobileImage?: string
   alt: string
 }
 

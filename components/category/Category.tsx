@@ -61,7 +61,7 @@ const Category = () => {
             aria-selected={activeCategory === "all"}
             onClick={() => handleSelect("all")}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors",
+              "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors cursor-pointer",
               activeCategory === "all"
                 ? "border-brand bg-brand text-white"
                 : "border-border bg-white text-ink hover:border-brand hover:text-brand"
@@ -79,7 +79,7 @@ const Category = () => {
                 aria-selected={active}
                 onClick={() => handleSelect(cat.slug)}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors",
+                  "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors cursor-pointer",
                   active
                     ? "border-brand bg-brand text-white"
                     : "border-border bg-white text-ink hover:border-brand hover:text-brand"

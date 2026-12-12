@@ -53,12 +53,12 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="flex flex-1 flex-col justify-between px-1 pt-3 pb-1">
         <div>
           <div className="flex flex-wrap items-center gap-1.5 justify-between">
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="text-xs font-semibold text-muted-foreground">
               {product.brand}
             </span>
             <ProductCode code={product.code} className="hidden md:block"/>
           </div>
-          <h3 className="mt-1.5 text-sm font-bold text-ink transition-colors group-hover:text-brand sm:text-base line-clamp-2 md:line-clamp-1">
+          <h3 className="mt-1.5 text-sm font-semibold text-ink transition-colors group-hover:text-brand sm:text-base line-clamp-2 md:line-clamp-1">
             {product.name}
           </h3>
           <p className="mt-1">

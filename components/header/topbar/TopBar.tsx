@@ -31,7 +31,7 @@ const TopBar = () => {
   return (
     <div className="hidden bg-ink text-white md:block">
       <div className="mx-auto flex h-8 max-w-7xl items-center justify-between gap-4 px-4 text-xs sm:px-6 lg:px-8">
-        <span className="truncate text-white/75">
+        <span className="font-secondary truncate font-normal text-white/75">
           Breathable everyday &amp; performance socks
         </span>
 
@@ -41,7 +41,7 @@ const TopBar = () => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Chat with Defenders Zone support on WhatsApp"
-            className="inline-flex items-center gap-1.5 rounded font-medium text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-ink"
+            className="font-secondary inline-flex items-center gap-1.5 rounded font-medium text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-ink"
           >
             <span>Need support?</span>
             <WhatsAppIcon />
@@ -55,7 +55,7 @@ const TopBar = () => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Defenders Zone on Facebook"
-            className="inline-flex items-center gap-1.5 rounded font-medium text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-ink"
+            className="font-secondary inline-flex items-center gap-1.5 rounded font-medium text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-ink"
           >
             <span className="hidden sm:inline">Follow us</span>
             <FacebookIcon />

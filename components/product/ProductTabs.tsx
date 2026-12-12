@@ -25,7 +25,7 @@ function DescriptionContent({ product }: { product: Product }) {
           {product.description}
         </p>
         {product.features.length > 0 && (
-          <ul className="space-y-2 text-sm text-ink">
+          <ul className="font-secondary space-y-2 text-sm font-normal text-ink">
             {product.features.map((feature) => (
               <li key={feature} className="flex items-start gap-2.5">
                 <span
@@ -40,16 +40,16 @@ function DescriptionContent({ product }: { product: Product }) {
       </div>
 
       <div className="md:col-span-5">
-        <dl className="divide-y divide-border border-y border-border text-sm">
+        <dl className="font-secondary divide-y divide-border border-y border-border text-sm">
           <div className="grid grid-cols-3 gap-4 py-3">
-            <dt className="font-semibold text-ink">Fabric</dt>
-            <dd className="col-span-2 text-muted-foreground">
+            <dt className="font-medium text-ink">Fabric</dt>
+            <dd className="col-span-2 font-normal text-muted-foreground">
               {product.fabric}
             </dd>
           </div>
           <div className="grid grid-cols-3 gap-4 py-3">
-            <dt className="font-semibold text-ink">Care</dt>
-            <dd className="col-span-2 text-muted-foreground">
+            <dt className="font-medium text-ink">Care</dt>
+            <dd className="col-span-2 font-normal text-muted-foreground">
               {product.care}
             </dd>
           </div>
@@ -61,14 +61,14 @@ function DescriptionContent({ product }: { product: Product }) {
 
 function DeliveryContent() {
   return (
-    <dl className="divide-y divide-border border-y border-border text-sm">
+    <dl className="font-secondary divide-y divide-border border-y border-border text-sm">
       {siteConfig.deliveryInfo.map((row) => (
         <div
           key={row.label}
           className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-3 sm:gap-4"
         >
-          <dt className="font-semibold text-ink">{row.label}</dt>
-          <dd className="text-muted-foreground sm:col-span-2">{row.value}</dd>
+          <dt className="font-medium text-ink">{row.label}</dt>
+          <dd className="font-normal text-muted-foreground sm:col-span-2">{row.value}</dd>
         </div>
       ))}
     </dl>

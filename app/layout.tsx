@@ -1,5 +1,10 @@
 import type { Metadata } from "next"
-import { Barlow_Condensed, Geist_Mono, Hind_Siliguri, Quicksand } from "next/font/google"
+import {
+  Barlow_Condensed,
+  DM_Sans,
+  Hind_Siliguri,
+  Quicksand,
+} from "next/font/google"
 
 import "./globals.css"
 import { Footer } from "@/components/footer/Footer"
@@ -11,26 +16,30 @@ import { cn } from "@/lib/utils"
 
 const quicksand = Quicksand({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["600", "700"],
   variable: "--font-quicksand",
+  display: "swap",
 })
 
-const fontMono = Geist_Mono({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  variable: "--font-mono",
+  weight: ["400", "500", "600"],
+  variable: "--font-dm-sans",
+  display: "swap",
 })
 
 const brandFont = Barlow_Condensed({
   subsets: ["latin"],
-  weight: ["600", "700"],
+  weight: ["700"],
   variable: "--font-barlow",
   display: "swap",
 })
 
 const hindSiliguri = Hind_Siliguri({
   subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["700"],
   variable: "--font-bangla",
+  display: "swap",
 })
 
 export const metadata: Metadata = {
@@ -50,7 +59,7 @@ export default function RootLayout({
       className={cn(
         "antialiased",
         quicksand.variable,
-        fontMono.variable,
+        dmSans.variable,
         brandFont.variable,
         hindSiliguri.variable
       )}
@@ -71,5 +80,3 @@ export default function RootLayout({
     </html>
   )
 }
-
-
