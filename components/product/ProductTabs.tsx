@@ -107,7 +107,7 @@ export function ProductTabs({ product }: ProductTabsProps) {
                 aria-controls={`panel-${section.key}`}
                 onClick={() => setActiveTab(section.key)}
                 className={cn(
-                  "-mb-px min-h-11 border-b-2 px-0.5 pb-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
+                  "-mb-px min-h-11 border-b-2 px-0.5 pb-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer",
                   active
                     ? "border-brand text-brand"
                     : "border-transparent text-muted-foreground hover:text-ink"

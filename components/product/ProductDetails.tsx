@@ -36,6 +36,11 @@ export function ProductDetails({
     product.colors[0]
   const [selectedColor, setSelectedColor] = React.useState(defaultColor)
 
+  const allColorImages = React.useMemo(
+    () => product.colors.flatMap((c) => c.images),
+    [product.colors]
+  )
+
   const fallbackUrl = `${siteConfig.siteUrl}/products/${product.slug}`
   const productUrl = React.useSyncExternalStore(
     subscribeLocation,
@@ -67,8 +72,8 @@ export function ProductDetails({
         <div className="mt-4 grid grid-cols-1 gap-8 md:grid-cols-12 lg:gap-12">
           <div className="md:col-span-7">
             <ProductGallery
-              key={selectedColor.name}
               images={selectedColor.images}
+              preloadImages={allColorImages}
               productName={product.name}
               colorName={selectedColor.name}
               inStock={selectedColor.inStock}

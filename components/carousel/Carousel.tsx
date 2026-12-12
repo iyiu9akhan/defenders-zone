@@ -129,11 +129,11 @@ const Carousel = () => {
                 aria-selected={active}
                 aria-label={`Go to slide ${index + 1}`}
                 onClick={() => api?.scrollTo(index)}
-                className="inline-flex size-11 items-center justify-center"
+                className="inline-flex size-11 items-center justify-center "
               >
                 <span
                   className={cn(
-                    "block h-2 rounded-full transition-all",
+                    "block h-2 rounded-full transition-all cursor-pointer",
                     active ? "w-6 bg-brand" : "w-2 bg-white/60 hover:bg-white"
                   )}
                 />

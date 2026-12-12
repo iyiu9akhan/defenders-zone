@@ -1,5 +1,6 @@
 "use client"
 
+import { preloadImageList } from "@/components/product/ProductGallery"
 import { cn } from "@/lib/utils"
 import type { ProductColorOption, ProductSizeOption } from "@/types"
 
@@ -27,8 +28,10 @@ export function ProductStockInfo({
               <button
                 key={color.name}
                 type="button"
-                disabled={!color.inStock}
                 onClick={() => onSelectColor(color)}
+                onMouseEnter={() => preloadImageList(color.images)}
+                onFocus={() => preloadImageList(color.images)}
+                onTouchStart={() => preloadImageList(color.images)}
                 aria-pressed={active}
                 title={
                   color.inStock
@@ -36,15 +39,14 @@ export function ProductStockInfo({
                     : `${color.name} (Out of stock)`
                 }
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-full border bg-white px-3.5 py-1.5 text-xs font-medium text-ink transition-colors",
-                  color.inStock &&
+                  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border bg-white px-3.5 py-1.5 text-xs font-medium text-ink transition-[background-color,border-color,color,opacity] duration-200 motion-reduce:duration-75",
                   active &&
-                  "border-brand bg-brand-soft font-semibold text-brand",
-                  color.inStock &&
+                    "border-brand bg-brand-soft font-semibold text-brand",
+                  !active && color.inStock && "border-border hover:border-ink/40",
                   !active &&
-                  "border-border hover:border-ink/40",
-                  !color.inStock &&
-                  "cursor-not-allowed border-border bg-muted/50 text-muted-foreground opacity-60"
+                    !color.inStock &&
+                    "border-border bg-muted/50 text-muted-foreground opacity-65 hover:opacity-90",
+                  active && !color.inStock && "opacity-90"
                 )}
               >
                 <span

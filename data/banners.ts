@@ -8,8 +8,8 @@ export const banners: Banner[] = [
     subtitle: "Authentic Redtape and Nike socks. Pick your color and length, then order on WhatsApp.",
     ctaLabel: "Shop all socks",
     ctaHref: "/#products",
-    image: "/products/dz-1001/white-1.jpg",
-    alt: "Redtape Short Socks in White",
+    image: "/products/DZ-RTS-1001/defender-ankle-socks-white-hero.jpg",
+    alt: "Redtape ankle sports socks in white – front view",
   },
   {
     id: "banner-2",
@@ -18,7 +18,7 @@ export const banners: Banner[] = [
     subtitle: "Everyday Short ankle socks or Semi Long crew coverage for workouts and daily wear.",
     ctaLabel: "Explore Semi Long",
     ctaHref: "/?category=Semi%20Long#products",
-    image: "/products/dz-1002/white-1.jpg",
+    image: "/products/DZ-RTSL-1002/white-1.jpg",
     alt: "Redtape Semi Long Socks in White",
   },
   {
