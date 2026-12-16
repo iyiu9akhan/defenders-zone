@@ -1,8 +1,9 @@
-import { CheckCircle2, MessageCircle, Truck } from "lucide-react"
+import { ShoppingBag, SlidersHorizontal, Truck } from "lucide-react"
 import { siteConfig } from "@/config/site"
 
-const stepIcons = [CheckCircle2, MessageCircle, Truck] as const
+const stepIcons = [SlidersHorizontal, ShoppingBag, Truck] as const
 
+// Three-step ordering guide shown on the home page
 export function HowToOrder() {
   return (
     <section
@@ -15,7 +16,7 @@ export function HowToOrder() {
             How to order
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Simple, fast checkout right through WhatsApp.
+            Pick your pair, place your order, and we will verify and deliver.
           </p>
         </div>
 
@@ -29,7 +30,7 @@ export function HowToOrder() {
               >
                 <div className="flex items-center justify-between">
                   <div className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                    <Icon className="size-5" />
+                    <Icon className="size-5" aria-hidden="true" />
                   </div>
                   <span className="text-xs font-semibold tracking-widest text-muted-foreground">
                     STEP {item.step}

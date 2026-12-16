@@ -2,25 +2,34 @@
 
 import { preloadImageList } from "@/components/product/ProductGallery"
 import { cn } from "@/lib/utils"
-import type { ProductColorOption, ProductSizeOption } from "@/types"
+import type {
+  ProductColorOption,
+  ProductSizeOption,
+  SockLength,
+} from "@/types"
 
 interface ProductStockInfoProps {
   colors: ProductColorOption[]
   selectedColorName: string
   onSelectColor: (color: ProductColorOption) => void
   sizes: ProductSizeOption[]
+  selectedSize: SockLength
+  onSelectSize: (size: SockLength) => void
 }
 
+// Color preview chips (all clickable) and selectable size chips (out-of-stock disabled)
 export function ProductStockInfo({
   colors,
   selectedColorName,
   onSelectColor,
   sizes,
+  selectedSize,
+  onSelectSize,
 }: ProductStockInfoProps) {
   return (
     <div className="space-y-5 border-y border-border py-5">
       <div>
-        <h2 className="text-sm font-semibold text-ink">Colors in stock</h2>
+        <h2 className="text-sm font-semibold text-ink">Color</h2>
         <div className="mt-2.5 flex flex-wrap gap-2.5">
           {colors.map((color) => {
             const active = selectedColorName === color.name
@@ -67,27 +76,41 @@ export function ProductStockInfo({
       </div>
 
       <div>
-        <h2 className="text-sm font-semibold text-ink">Sizes in stock</h2>
-        <ul className="mt-2.5 flex flex-wrap gap-2">
-          {sizes.map((size) => (
-            <li
-              key={size.label}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-ink",
-                !size.inStock && "bg-muted/50 text-muted-foreground opacity-60"
-              )}
-            >
-              <span className={cn(!size.inStock && "line-through")}>
-                {size.label}
-              </span>
-              {!size.inStock && (
-                <span className="text-[11px] text-muted-foreground">
-                  Out of stock
+        <h2 className="text-sm font-semibold text-ink">Size</h2>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {sizes.map((size) => {
+            const active = selectedSize === size.label
+            return (
+              <button
+                key={size.label}
+                type="button"
+                disabled={!size.inStock}
+                onClick={() => onSelectSize(size.label)}
+                aria-pressed={active}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-colors",
+                  size.inStock &&
+                    active &&
+                    "cursor-pointer border-brand bg-brand-soft font-semibold text-brand",
+                  size.inStock &&
+                    !active &&
+                    "cursor-pointer border-border bg-white text-ink hover:border-ink/40",
+                  !size.inStock &&
+                    "cursor-not-allowed border-border bg-muted/50 text-muted-foreground opacity-60"
+                )}
+              >
+                <span className={cn(!size.inStock && "line-through")}>
+                  {size.label}
                 </span>
-              )}
-            </li>
-          ))}
-        </ul>
+                {!size.inStock && (
+                  <span className="text-[11px] text-muted-foreground">
+                    Out of stock
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )

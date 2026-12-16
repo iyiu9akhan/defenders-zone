@@ -2,20 +2,28 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowLeft, MessageCircle } from "lucide-react"
+import { useRouter } from "next/navigation"
+import {
+  ArrowLeft,
+  Check,
+  MessageCircle,
+  Minus,
+  Plus,
+  ShoppingBag,
+} from "lucide-react"
+import { useCart } from "@/components/cart/CartProvider"
 import { ProductCode } from "@/components/product/ProductCode"
 import { ProductGallery } from "@/components/product/ProductGallery"
 import { ProductStockInfo } from "@/components/product/ProductStockInfo"
 import { ProductTabs } from "@/components/product/ProductTabs"
 import { RelatedProducts } from "@/components/product/RelatedProducts"
 import { Price } from "@/components/ui/Price"
+import { useToast } from "@/components/ui/ToastProvider"
 import { siteConfig } from "@/config/site"
-import {
-  buildProductOrderMessage,
-  buildRestockInquiryMessage,
-  getWhatsAppUrl,
-} from "@/lib/whatsapp"
-import type { Product } from "@/types"
+import { buildRestockInquiryMessage, getWhatsAppUrl } from "@/lib/whatsapp"
+import type { Product, SockLength } from "@/types"
+
+const MAX_QUANTITY = 10
 
 interface ProductDetailsProps {
   product: Product
@@ -27,14 +35,24 @@ function subscribeLocation(callback: () => void) {
   return () => window.removeEventListener("popstate", callback)
 }
 
+// Product details view with color/size selection, quantity stepper, and cart/order actions
 export function ProductDetails({
   product,
   relatedProducts,
 }: ProductDetailsProps) {
+  const router = useRouter()
+  const { addItem } = useCart()
+  const { showToast } = useToast()
+
   const defaultColor =
-    product.colors.find((c) => c.inStock) ??
-    product.colors[0]
+    product.colors.find((c) => c.inStock) ?? product.colors[0]
+  const defaultSize =
+    product.sizes.find((s) => s.inStock)?.label ?? product.sizes[0]?.label
+
   const [selectedColor, setSelectedColor] = React.useState(defaultColor)
+  const [selectedSize, setSelectedSize] = React.useState<SockLength>(defaultSize)
+  const [quantity, setQuantity] = React.useState(1)
+  const [addedFeedback, setAddedFeedback] = React.useState(false)
 
   const allColorImages = React.useMemo(
     () => product.colors.flatMap((c) => c.images),
@@ -48,15 +66,54 @@ export function ProductDetails({
     () => fallbackUrl
   )
 
+  // Product-level stock status for the Stock Out badge
   const hasColorInStock = product.colors.some((c) => c.inStock)
   const hasSizeInStock = product.sizes.some((s) => s.inStock)
-  const isOutOfStock = !hasColorInStock || !hasSizeInStock
+  const isProductOutOfStock = !hasColorInStock || !hasSizeInStock
 
-  const buttonLabel = isOutOfStock ? "Ask about restock" : "Order on WhatsApp"
-  const message = isOutOfStock
-    ? buildRestockInquiryMessage(product, productUrl)
-    : buildProductOrderMessage(product, productUrl)
-  const whatsappHref = getWhatsAppUrl(message)
+  // Selected variant stock status for the action buttons
+  const selectedSizeOption = product.sizes.find((s) => s.label === selectedSize)
+  const isSelectionInStock =
+    Boolean(selectedColor?.inStock) && Boolean(selectedSizeOption?.inStock)
+
+  const restockHref = getWhatsAppUrl(
+    buildRestockInquiryMessage(product, productUrl, selectedColor?.name)
+  )
+
+  // Build the cart line object for the currently chosen variant
+  function buildCartLine() {
+    const image =
+      selectedColor?.images[0] ?? "/products/placeholder.svg"
+    return {
+      productId: product.id,
+      productCode: product.code,
+      slug: product.slug,
+      name: product.name,
+      color: selectedColor.name,
+      size: selectedSize,
+      price: product.price,
+      image,
+      quantity,
+    }
+  }
+
+  function handleAddToCart() {
+    if (!isSelectionInStock) return
+    addItem(buildCartLine())
+    setAddedFeedback(true)
+    showToast({
+      title: "Added to cart",
+      description: `${product.name} (${selectedColor.name}, ${selectedSize}) × ${quantity}`,
+      actionLabel: "View cart",
+      actionHref: "/cart",
+    })
+  }
+
+  function handleOrderNow() {
+    if (!isSelectionInStock) return
+    addItem(buildCartLine())
+    router.push("/checkout")
+  }
 
   return (
     <div className="relative">
@@ -90,7 +147,7 @@ export function ProductDetails({
                   {product.category}
                 </span>
                 <ProductCode code={product.code} />
-                {isOutOfStock && (
+                {isProductOutOfStock && (
                   <span className="inline-block rounded-full bg-ink px-3 py-1 text-xs font-bold tracking-wide text-white">
                     Stock Out
                   </span>
@@ -110,21 +167,100 @@ export function ProductDetails({
             <ProductStockInfo
               colors={product.colors}
               selectedColorName={selectedColor.name}
-              onSelectColor={setSelectedColor}
+              onSelectColor={(color) => {
+                setSelectedColor(color)
+                setAddedFeedback(false)
+              }}
               sizes={product.sizes}
+              selectedSize={selectedSize}
+              onSelectSize={(size) => {
+                setSelectedSize(size)
+                setAddedFeedback(false)
+              }}
             />
 
-            <div className="hidden pt-1 md:block">
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-              >
-                <MessageCircle className="size-5" />
-                <span>{buttonLabel}</span>
-              </a>
-            </div>
+            {isSelectionInStock ? (
+              <div className="space-y-4">
+                <div>
+                  <span className="block text-sm font-semibold text-ink">
+                    Quantity
+                  </span>
+                  <div className="mt-2 inline-flex items-center rounded-xl border border-border bg-white">
+                    <button
+                      type="button"
+                      disabled={quantity <= 1}
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      aria-label="Decrease quantity"
+                      className="inline-flex size-11 items-center justify-center rounded-l-xl text-ink transition-colors hover:bg-muted disabled:opacity-40"
+                    >
+                      <Minus className="size-4" aria-hidden="true" />
+                    </button>
+                    <span className="min-w-10 text-center text-sm font-bold tabular-nums text-ink">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={quantity >= MAX_QUANTITY}
+                      onClick={() =>
+                        setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))
+                      }
+                      aria-label="Increase quantity"
+                      className="inline-flex size-11 items-center justify-center rounded-r-xl text-ink transition-colors hover:bg-muted disabled:opacity-40"
+                    >
+                      <Plus className="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="hidden gap-3 pt-1 md:grid md:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={handleOrderNow}
+                    className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                  >
+                    Order now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-white px-5 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                  >
+                    <ShoppingBag className="size-4" aria-hidden="true" />
+                    <span>Add to cart</span>
+                  </button>
+                </div>
+
+                {addedFeedback && (
+                  <div
+                    role="status"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-[#FAFAFB] px-4 py-2.5 text-sm"
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                      <Check className="size-4 text-brand" aria-hidden="true" />
+                      <span>Added to cart</span>
+                    </span>
+                    <Link
+                      href="/cart"
+                      className="font-semibold text-brand underline-offset-4 hover:underline"
+                    >
+                      View cart
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="hidden pt-1 md:block">
+                <a
+                  href={restockHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                >
+                  <MessageCircle className="size-5" />
+                  <span>Ask about restock</span>
+                </a>
+              </div>
+            )}
           </div>
         </div>
 
@@ -137,22 +273,43 @@ export function ProductDetails({
 
       {/* Mobile sticky bottom bar — sticky inside main so it never covers the Footer */}
       <div className="sticky bottom-0 z-30 border-t border-border bg-white/95 px-4 py-3 backdrop-blur md:hidden">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div>
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5">
+          <div className="shrink-0">
             <span className="font-secondary block text-xs font-normal text-muted-foreground">
               Price
             </span>
             <Price amount={product.price} className="text-lg" />
           </div>
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-          >
-            <MessageCircle className="size-4" />
-            <span>{buttonLabel}</span>
-          </a>
+
+          {isSelectionInStock ? (
+            <div className="flex flex-1 items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3.5 py-2.5 text-xs font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
+              >
+                <ShoppingBag className="size-4" aria-hidden="true" />
+                <span>Add to cart</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOrderNow}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+              >
+                Order now
+              </button>
+            </div>
+          ) : (
+            <a
+              href={restockHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              <MessageCircle className="size-4" />
+              <span>Ask about restock</span>
+            </a>
+          )}
         </div>
       </div>
     </div>

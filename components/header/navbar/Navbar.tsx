@@ -5,6 +5,7 @@ import { Menu, MessageCircle } from "lucide-react"
 import TopBar from "@/components/header/topbar/TopBar"
 import BrandLogo from "@/components/header/navbar/brandLogo/BrandLogo"
 import NavLinks from "@/components/header/navbar/navLinks/NavLinks"
+import { CartLink } from "@/components/header/navbar/navBtn/CartLink"
 import NavBtn from "@/components/header/navbar/navBtn/NavBtn"
 import {
   Sheet,
@@ -65,7 +66,10 @@ const Navbar = () => {
           <NavLinks orientation="horizontal" />
         </div>
 
-        <NavBtn />
+        <div className="flex items-center gap-2">
+          <CartLink />
+          <NavBtn />
+        </div>
       </div>
     </header>
   )

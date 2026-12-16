@@ -7,10 +7,12 @@ import {
 } from "next/font/google"
 
 import "./globals.css"
+import { CartProvider } from "@/components/cart/CartProvider"
 import { Footer } from "@/components/footer/Footer"
 import Navbar from "@/components/header/navbar/Navbar"
 import { ScrollToTop } from "@/components/scroll/ScrollToTop"
 import { ThemeProvider } from "@/components/theme-provider"
+import { ToastProvider } from "@/components/ui/ToastProvider"
 import { siteConfig } from "@/config/site"
 import { cn } from "@/lib/utils"
 
@@ -71,10 +73,14 @@ export default function RootLayout({
           forcedTheme="light"
           enableSystem={false}
         >
-          <ScrollToTop />
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <CartProvider>
+            <ToastProvider>
+              <ScrollToTop />
+              <Navbar />
+              <main className="flex-1">{children}</main>
+              <Footer />
+            </ToastProvider>
+          </CartProvider>
         </ThemeProvider>
       </body>
     </html>

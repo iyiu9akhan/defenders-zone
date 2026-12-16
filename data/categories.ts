@@ -1,5 +1,4 @@
-import { products } from "@/data/products"
-import type { CategoryItem } from "@/types"
+import type { CategoryItem, Product } from "@/types"
 
 export const categories: CategoryItem[] = [
   {
@@ -21,7 +20,8 @@ export const categories: CategoryItem[] = [
   },
 ]
 
-export function getActiveCategories(): CategoryItem[] {
+// Return only categories that have at least one product in the fetched catalog
+export function getActiveCategories(products: Product[]): CategoryItem[] {
   return categories.filter((cat) =>
     products.some((product) => product.category === cat.slug)
   )

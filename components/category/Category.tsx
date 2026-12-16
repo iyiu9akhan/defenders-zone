@@ -3,16 +3,27 @@
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ProductGrid } from "@/components/product/ProductGrid"
-import { categories } from "@/data/categories"
-import { products } from "@/data/products"
+import { getActiveCategories } from "@/data/categories"
 import { cn } from "@/lib/utils"
-import type { CategorySlug } from "@/types"
+import type { CategorySlug, Product } from "@/types"
 
-const validSlugs = new Set<string>(categories.map((c) => c.slug))
+interface CategoryProps {
+  products: Product[]
+}
 
-const Category = () => {
+// Category filter bar and product grid driven by URL search params
+const Category = ({ products }: CategoryProps) => {
   const searchParams = useSearchParams()
   const router = useRouter()
+
+  const activeCategories = React.useMemo(
+    () => getActiveCategories(products),
+    [products]
+  )
+  const validSlugs = React.useMemo(
+    () => new Set<string>(activeCategories.map((c) => c.slug)),
+    [activeCategories]
+  )
 
   const rawCategory = searchParams.get("category")
   const activeCategory: "all" | CategorySlug =
@@ -23,7 +34,7 @@ const Category = () => {
   const filteredProducts = React.useMemo(() => {
     if (activeCategory === "all") return products
     return products.filter((p) => p.category === activeCategory)
-  }, [activeCategory])
+  }, [activeCategory, products])
 
   function handleSelect(slug: "all" | CategorySlug) {
     if (slug === "all") {
@@ -61,7 +72,7 @@ const Category = () => {
             aria-selected={activeCategory === "all"}
             onClick={() => handleSelect("all")}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors cursor-pointer",
+              "inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold transition-colors",
               activeCategory === "all"
                 ? "border-brand bg-brand text-white"
                 : "border-border bg-white text-ink hover:border-brand hover:text-brand"
@@ -69,7 +80,7 @@ const Category = () => {
           >
             All
           </button>
-          {categories.map((cat) => {
+          {activeCategories.map((cat) => {
             const active = activeCategory === cat.slug
             return (
               <button
@@ -79,7 +90,7 @@ const Category = () => {
                 aria-selected={active}
                 onClick={() => handleSelect(cat.slug)}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors cursor-pointer",
+                  "inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold transition-colors",
                   active
                     ? "border-brand bg-brand text-white"
                     : "border-border bg-white text-ink hover:border-brand hover:text-brand"

@@ -1,5 +1,9 @@
 import type { NavLinkItem } from "@/types"
 
+// DEMO values in BDT. The owner will change these after confirming the real charges.
+// Keep in sync with the server file src/config/delivery.ts (the server is the source of truth).
+const deliveryCharges = { insideDhaka: 80, outsideDhaka: 150 } as const
+
 export const siteConfig = {
   brandName: "Defenders Zone",
   siteUrl: "https://defenderszone.com",
@@ -7,6 +11,7 @@ export const siteConfig = {
     "Built for daily strides - breathable, cushioned socks delivered across Bangladesh.",
   whatsappNumber: "8801837030296",
   phoneDisplay: "01837030296",
+  deliveryCharges,
   copyright: `© ${new Date().getFullYear()} Defenders Zone. All rights reserved.`,
   navLinks: [
     { label: "All products", href: "/#products", enabled: true },
@@ -31,30 +36,30 @@ export const siteConfig = {
     },
   ] as const,
   howToOrderSteps: [
-   {
-    step: "01",
-    title: "Check stock, color & size",
-    description:
-      "Browse the socks collection and check whether your preferred stock, color, and size are available.",
-  },
-  {
-    step: "02",
-    title: "Message & confirm on WhatsApp",
-    description:
-      "Tap the WhatsApp button to open chat, send your details, and confirm your order with us.",
-  },
-  {
-    step: "03",
-    title: "Final confirmation & delivery",
-    description:
-      "Once your order is finalized and confirmed, we dispatch your socks for delivery.",
-  },
+    {
+      step: "01",
+      title: "Choose color and size",
+      description:
+        "Browse the socks collection and pick your preferred color and length.",
+    },
+    {
+      step: "02",
+      title: "Add to cart or Order now",
+      description:
+        "Add pairs to your cart or tap Order now and fill in your delivery details.",
+    },
+    {
+      step: "03",
+      title: "Verify and deliver",
+      description:
+        "We contact you to verify your order, then we deliver straight to your door.",
+    },
   ] as const,
   deliveryInfo: [
     {
       label: "How to order",
       value:
-        "Tap Order on WhatsApp on any product page and share your color, size, and quantity.",
+        "Choose your color and size, add to cart or tap Order now, and submit your delivery details.",
     },
     {
       label: "Delivery area",
@@ -62,11 +67,11 @@ export const siteConfig = {
     },
     {
       label: "Delivery charge",
-      value: "Confirmed on WhatsApp",
+      value: `Inside Dhaka city ৳${deliveryCharges.insideDhaka}, Outside Dhaka ৳${deliveryCharges.outsideDhaka}`,
     },
     {
       label: "Delivery time",
-      value: "Confirmed on WhatsApp",
+      value: "Confirmed when we contact you",
     },
   ] as const,
 }

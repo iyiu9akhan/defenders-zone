@@ -4,6 +4,7 @@ import { ArrowUpRight, Globe, Mail, MessageCircle, Truck } from "lucide-react"
 import { HomeLogoLink } from "@/components/header/navbar/brandLogo/HomeLogoLink"
 import { siteConfig } from "@/config/site"
 import { getActiveCategories } from "@/data/categories"
+import { getProducts } from "@/lib/api"
 import { getWhatsAppUrl } from "@/lib/whatsapp"
 
 const SUPPORT_EMAIL = "support@defenderszone.com"
@@ -46,9 +47,11 @@ const linkClass =
 const contactRowClass =
   "group flex min-h-14 w-full items-center gap-3 rounded-xl border border-white/15 px-3 py-2 transition-colors hover:border-white/30 hover:bg-white/5"
 
-export function Footer() {
+export async function Footer() {
   const helpLinks = siteConfig.footerHelpLinks.filter((l) => l.enabled)
   const facebook = siteConfig.socialLinks.find((s) => s.platform === "facebook")
+  const products = await getProducts().catch(() => [])
+  const activeCategories = getActiveCategories(products)
 
   return (
     <footer id="contact" className="bg-ink text-white">
@@ -82,7 +85,7 @@ export function Footer() {
           <nav aria-label="Categories">
             <h2 className="text-sm font-bold tracking-wider uppercase">Categories</h2>
             <ul className="mt-3">
-              {getActiveCategories().map((cat) => (
+              {activeCategories.map((cat) => (
                 <li key={cat.slug}>
                   <Link href={`/?category=${encodeURIComponent(cat.slug)}#products`} className={linkClass}>
                     {cat.name}
