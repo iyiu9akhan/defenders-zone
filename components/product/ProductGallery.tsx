@@ -252,6 +252,8 @@ export function ProductGallery({
                       alt={getAltText(productName, colorName, idx)}
                       width={1200}
                       height={1200}
+                      fetchPriority={idx === 0 ? "high" : undefined}
+                      loading={idx === 0 ? "eager" : undefined}
                       className="size-full object-cover"
                     />
                     <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-ink shadow-xs transition-opacity duration-200 motion-reduce:duration-75">
@@ -353,6 +355,8 @@ export function ProductGallery({
                 alt={layer.alt}
                 width={1200}
                 height={1200}
+                fetchPriority={isVisible ? "high" : undefined}
+                loading="eager"
                 onError={() => handleLayerError(layer.src)}
                 style={{
                   backfaceVisibility: "hidden",

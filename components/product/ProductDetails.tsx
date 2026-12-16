@@ -27,7 +27,8 @@ const MAX_QUANTITY = 10
 
 interface ProductDetailsProps {
   product: Product
-  relatedProducts: Product[]
+  relatedProducts?: Product[]
+  relatedSection?: React.ReactNode
 }
 
 function subscribeLocation(callback: () => void) {
@@ -39,6 +40,7 @@ function subscribeLocation(callback: () => void) {
 export function ProductDetails({
   product,
   relatedProducts,
+  relatedSection,
 }: ProductDetailsProps) {
   const router = useRouter()
   const { addItem } = useCart()
@@ -268,7 +270,10 @@ export function ProductDetails({
           <ProductTabs product={product} />
         </div>
 
-        <RelatedProducts products={relatedProducts} />
+        {relatedSection ??
+          (relatedProducts ? (
+            <RelatedProducts products={relatedProducts} />
+          ) : null)}
       </div>
 
       {/* Mobile sticky bottom bar — sticky inside main so it never covers the Footer */}

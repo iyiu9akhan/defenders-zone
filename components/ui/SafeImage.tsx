@@ -9,6 +9,8 @@ interface SafeImageProps {
   className?: string
   width?: number
   height?: number
+  fetchPriority?: "high" | "low" | "auto"
+  loading?: "eager" | "lazy"
 }
 
 export function SafeImage({
@@ -18,6 +20,8 @@ export function SafeImage({
   className,
   width,
   height,
+  fetchPriority,
+  loading,
 }: SafeImageProps) {
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null)
   const resolvedSrc = !src || failedSrc === src ? fallbackSrc : src
@@ -28,6 +32,8 @@ export function SafeImage({
       alt={alt}
       width={width}
       height={height}
+      fetchPriority={fetchPriority}
+      loading={loading}
       onError={() => {
         if (src && failedSrc !== src) {
           if (process.env.NODE_ENV === "development") {

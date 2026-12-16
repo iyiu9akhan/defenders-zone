@@ -23,7 +23,9 @@ function ProductsFallback({ products }: { products: Product[] }) {
   )
 }
 
-// Home page: fetches products from the API at request time
+// Home page: fetches products from the API with 60s ISR revalidation
+export const revalidate = 60
+
 export default async function Page() {
   let products: Product[] = []
   let loadError = false
