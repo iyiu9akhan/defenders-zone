@@ -10,7 +10,8 @@ type Product = {
   category: string
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "https://defenders-zone-server.vercel.app"
 
 export default function TestProductsPage() {
   const [products, setProducts] = useState<Product[]>([])
