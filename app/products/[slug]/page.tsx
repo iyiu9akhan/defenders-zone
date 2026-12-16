@@ -38,13 +38,15 @@ export async function generateMetadata({
 // Product details server page: loads product and related items from the API
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params
-  const product = await getProductBySlug(slug)
+  const [product, allProducts] = await Promise.all([
+    getProductBySlug(slug),
+    getProducts().catch(() => []),
+  ])
 
   if (!product) {
     notFound()
   }
 
-  const allProducts = await getProducts().catch(() => [])
   const relatedProducts = getRelatedProducts(product, allProducts, 4)
 
   return <ProductDetails product={product} relatedProducts={relatedProducts} />

@@ -8,9 +8,9 @@ import type {
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "https://defenders-zone-server.vercel.app"
 
-// Fetch all products from the database at request time (no caching so DB edits appear immediately)
+// Fetch all products from the database with short revalidation caching
 export async function getProducts(): Promise<Product[]> {
-  const res = await fetch(`${API_URL}/products`, { cache: "no-store" })
+  const res = await fetch(`${API_URL}/products`, { next: { revalidate: 60 } })
   if (!res.ok) {
     throw new Error(`Failed to fetch products (${res.status})`)
   }
@@ -21,7 +21,7 @@ export async function getProducts(): Promise<Product[]> {
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const res = await fetch(
     `${API_URL}/products/slug/${encodeURIComponent(slug)}`,
-    { cache: "no-store" }
+    { next: { revalidate: 60 } }
   )
   if (res.status === 404) {
     return null
