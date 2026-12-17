@@ -45,7 +45,6 @@ export function preloadImageList(urls: string[]) {
 
 interface ProductGalleryProps {
   images: string[]
-  preloadImages?: string[]
   productName: string
   colorName: string
   inStock: boolean
@@ -74,7 +73,6 @@ interface LayerData {
 
 export function ProductGallery({
   images,
-  preloadImages,
   productName,
   colorName,
   inStock,
@@ -108,22 +106,6 @@ export function ProductGallery({
   const railTimerRef = React.useRef<number | null>(null)
 
   const [mobileApi, setMobileApi] = React.useState<CarouselApi>()
-
-  // Preload current color immediately, and all other colors after idle
-  React.useEffect(() => {
-    preloadImageList(images)
-
-    if (!preloadImages || preloadImages.length === 0) return
-    const others = preloadImages.filter((u) => !images.includes(u))
-    if (others.length === 0) return
-
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(() => preloadImageList(others))
-      return () => window.cancelIdleCallback(id)
-    }
-    const timer = window.setTimeout(() => preloadImageList(others), 150)
-    return () => window.clearTimeout(timer)
-  }, [images, preloadImages])
 
   // Reset mobile carousel to first slide when color changes
   React.useEffect(() => {
@@ -253,7 +235,8 @@ export function ProductGallery({
                       width={1200}
                       height={1200}
                       fetchPriority={idx === 0 ? "high" : undefined}
-                      loading={idx === 0 ? "eager" : undefined}
+                      loading={idx === 0 ? "eager" : "lazy"}
+                      decoding={idx === 0 ? undefined : "async"}
                       className="size-full object-cover"
                     />
                     <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-ink shadow-xs transition-opacity duration-200 motion-reduce:duration-75">
@@ -328,6 +311,8 @@ export function ProductGallery({
                   alt={getAltText(productName, railColor, idx)}
                   width={1200}
                   height={1200}
+                  loading="lazy"
+                  decoding="async"
                   onError={() => handleLayerError(src)}
                   style={{
                     backfaceVisibility: "hidden",
@@ -356,7 +341,8 @@ export function ProductGallery({
                 width={1200}
                 height={1200}
                 fetchPriority={isVisible ? "high" : undefined}
-                loading="eager"
+                loading={isVisible ? "eager" : "lazy"}
+                decoding={isVisible ? undefined : "async"}
                 onError={() => handleLayerError(layer.src)}
                 style={{
                   backfaceVisibility: "hidden",

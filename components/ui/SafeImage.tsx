@@ -11,6 +11,7 @@ interface SafeImageProps {
   height?: number
   fetchPriority?: "high" | "low" | "auto"
   loading?: "eager" | "lazy"
+  decoding?: "sync" | "async" | "auto"
 }
 
 export function SafeImage({
@@ -22,6 +23,7 @@ export function SafeImage({
   height,
   fetchPriority,
   loading,
+  decoding,
 }: SafeImageProps) {
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null)
   const resolvedSrc = !src || failedSrc === src ? fallbackSrc : src
@@ -34,6 +36,7 @@ export function SafeImage({
       height={height}
       fetchPriority={fetchPriority}
       loading={loading}
+      decoding={decoding}
       onError={() => {
         if (src && failedSrc !== src) {
           if (process.env.NODE_ENV === "development") {

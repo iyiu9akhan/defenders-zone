@@ -11,7 +11,6 @@ import { CartProvider } from "@/components/cart/CartProvider"
 import { Footer } from "@/components/footer/Footer"
 import Navbar from "@/components/header/navbar/Navbar"
 import { ScrollToTop } from "@/components/scroll/ScrollToTop"
-import { ThemeProvider } from "@/components/theme-provider"
 import { ToastProvider } from "@/components/ui/ToastProvider"
 import { siteConfig } from "@/config/site"
 import { cn } from "@/lib/utils"
@@ -42,6 +41,7 @@ const hindSiliguri = Hind_Siliguri({
   weight: ["700"],
   variable: "--font-bangla",
   display: "swap",
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -57,9 +57,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
+      style={{ colorScheme: "light" }}
       className={cn(
-        "antialiased",
+        "light antialiased",
         quicksand.variable,
         dmSans.variable,
         brandFont.variable,
@@ -67,21 +67,14 @@ export default function RootLayout({
       )}
     >
       <body className="flex min-h-screen flex-col bg-white text-ink">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="light"
-          forcedTheme="light"
-          enableSystem={false}
-        >
-          <CartProvider>
-            <ToastProvider>
-              <ScrollToTop />
-              <Navbar />
-              <main className="flex-1">{children}</main>
-              <Footer />
-            </ToastProvider>
-          </CartProvider>
-        </ThemeProvider>
+        <CartProvider>
+          <ToastProvider>
+            <ScrollToTop />
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </ToastProvider>
+        </CartProvider>
       </body>
     </html>
   )

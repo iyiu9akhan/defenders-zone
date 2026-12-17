@@ -13,10 +13,11 @@ import type { Product } from "@/types"
 
 interface ProductCardProps {
   product: Product
+  eager?: boolean
 }
 
 // Product summary card with color preview swatches and quick Add to cart button
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, eager = false }: ProductCardProps) {
   const { addItem } = useCart()
   const { showToast } = useToast()
 
@@ -72,6 +73,8 @@ export function ProductCard({ product }: ProductCardProps) {
             alt={`${product.name}${activeColor ? ` - ${activeColor.name}` : ""}`}
             width={1200}
             height={1200}
+            loading={eager ? "eager" : "lazy"}
+            decoding={eager ? undefined : "async"}
             className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
           {isProductOutOfStock && (

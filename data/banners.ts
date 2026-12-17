@@ -8,8 +8,8 @@ export const banners: Banner[] = [
     subtitle: "Authentic Redtape and Nike socks. Pick your color and length, then order on WhatsApp.",
     ctaLabel: "Shop all socks",
     ctaHref: "/#products",
-    image: "/banners/banner-1.jpg",
-    mobileImage: "/banners/banner-1-mobile.jpg",
+    image: "/banners/banner-1.webp",
+    mobileImage: "/banners/banner-1-mobile.webp",
     alt: "Defender ankle socks in white, sage green, navy and brown",
   },
   {
@@ -19,8 +19,8 @@ export const banners: Banner[] = [
     subtitle: "Everyday Short ankle socks or Semi Long crew coverage for workouts and daily wear.",
     ctaLabel: "Explore Semi Long",
     ctaHref: "/?category=Semi%20Long#products",
-    image: "/banners/banner-2.jpg",
-    mobileImage: "/banners/banner-2-mobile.jpg",
+    image: "/banners/banner-2.webp",
+    mobileImage: "/banners/banner-2-mobile.webp",
     alt: "Short ankle sock and Semi Long sock side by side",
   },
   {
@@ -30,8 +30,8 @@ export const banners: Banner[] = [
     subtitle: "Check available colors and lengths, then confirm your order directly on WhatsApp.",
     ctaLabel: "How to order",
     ctaHref: "/#how-to-order",
-    image: "/banners/banner-3.jpg",
-    mobileImage: "/banners/banner-3-mobile.jpg",
+    image: "/banners/banner-3.webp",
+    mobileImage: "/banners/banner-3-mobile.webp",
     alt: "Black Nike socks with a WhatsApp order chat",
   },
 ]
