@@ -3,6 +3,7 @@ import Carousel from "@/components/carousel/Carousel"
 import Category from "@/components/category/Category"
 import { HowToOrder } from "@/components/home/HowToOrder"
 import { ProductGrid } from "@/components/product/ProductGrid"
+import { ProductsClientFallback } from "@/components/product/ProductsClientFallback"
 import { getProducts } from "@/lib/api"
 import type { Product } from "@/types"
 
@@ -40,16 +41,7 @@ export default async function Page() {
     <>
       <Carousel />
       {loadError ? (
-        <section
-          id="products"
-          className="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 sm:px-6 lg:px-8"
-        >
-          <div className="rounded-2xl border border-border bg-[#FAFAFB] p-8 text-center">
-            <p className="text-sm font-semibold text-ink">
-              Products could not be loaded, please refresh
-            </p>
-          </div>
-        </section>
+        <ProductsClientFallback />
       ) : (
         <Suspense fallback={<ProductsFallback products={products} />}>
           <Category products={products} />

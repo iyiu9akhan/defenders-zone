@@ -23,12 +23,13 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-white/95 backdrop-blur supports-backdrop-filter:bg-white/85">
       <TopBar />
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2 md:hidden">
+      <div className="mx-auto grid h-16 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-1 px-2.5 sm:px-6 md:flex md:justify-between md:gap-4 lg:px-8">
+        {/* Left: Mobile Menu Trigger */}
+        <div className="flex items-center md:hidden">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger
               aria-label="Open menu"
-              className="inline-flex size-11 items-center justify-center rounded-xl text-ink transition-colors hover:bg-muted"
+              className="inline-flex size-9 items-center justify-center rounded-xl text-ink transition-colors hover:bg-muted sm:size-11"
             >
               <Menu className="size-5" />
             </SheetTrigger>
@@ -60,13 +61,20 @@ const Navbar = () => {
           </Sheet>
         </div>
 
-        <BrandLogo />
+        {/* Center on mobile, Left on desktop */}
+        <div className="flex min-w-0 justify-center md:justify-start">
+          <div className="origin-center scale-[0.76] sm:scale-95 md:origin-left md:scale-100">
+            <BrandLogo />
+          </div>
+        </div>
 
+        {/* Desktop Nav Links */}
         <div className="hidden md:block">
           <NavLinks orientation="horizontal" />
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Right: Cart & Action Buttons */}
+        <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
           <CartLink />
           <NavBtn />
         </div>

@@ -8,9 +8,52 @@ import type {
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "https://defenders-zone-server.vercel.app"
 
+const RETRY_DELAYS_MS = [500, 1000]
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+// Fetch with timeout and short exponential backoff on network errors, timeouts, and 5xx
+async function fetchWithRetry(
+  url: string,
+  init?: RequestInit,
+  { retries = 2, timeoutMs = 8000 }: { retries?: number; timeoutMs?: number } = {}
+): Promise<Response> {
+  let lastError: unknown
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+
+      if (res.status >= 500 && attempt < retries) {
+        await sleep(RETRY_DELAYS_MS[attempt] ?? 1000)
+        continue
+      }
+
+      return res
+    } catch (error) {
+      lastError = error
+      if (attempt < retries) {
+        await sleep(RETRY_DELAYS_MS[attempt] ?? 1000)
+        continue
+      }
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error(`Request failed after ${retries + 1} attempts`)
+}
+
 // Fetch all products from the database with short revalidation caching
 export async function getProducts(): Promise<Product[]> {
-  const res = await fetch(`${API_URL}/products`, { next: { revalidate: 60 } })
+  const res = await fetchWithRetry(`${API_URL}/products`, {
+    next: { revalidate: 60 },
+  })
   if (!res.ok) {
     throw new Error(`Failed to fetch products (${res.status})`)
   }
@@ -19,7 +62,7 @@ export async function getProducts(): Promise<Product[]> {
 
 // Fetch a single product by slug; returns null on 404 so the caller can show notFound()
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const res = await fetch(
+  const res = await fetchWithRetry(
     `${API_URL}/products/slug/${encodeURIComponent(slug)}`,
     { next: { revalidate: 60 } }
   )
