@@ -20,6 +20,11 @@ import { RelatedProducts } from "@/components/product/RelatedProducts"
 import { Price } from "@/components/ui/Price"
 import { useToast } from "@/components/ui/ToastProvider"
 import { siteConfig } from "@/config/site"
+import {
+  getProductBySlug,
+  getProducts,
+  getRelatedProducts,
+} from "@/lib/api"
 import { buildRestockInquiryMessage, getWhatsAppUrl } from "@/lib/whatsapp"
 import type { Product, SockLength } from "@/types"
 
@@ -38,13 +43,18 @@ function subscribeLocation(callback: () => void) {
 
 // Product details view with color/size selection, quantity stepper, and cart/order actions
 export function ProductDetails({
-  product,
-  relatedProducts,
+  product: initialProduct,
+  relatedProducts: initialRelatedProducts,
   relatedSection,
 }: ProductDetailsProps) {
   const router = useRouter()
   const { addItem } = useCart()
   const { showToast } = useToast()
+
+  const [product, setProduct] = React.useState<Product>(initialProduct)
+  const [relatedProducts, setRelatedProducts] = React.useState<Product[]>(
+    initialRelatedProducts ?? []
+  )
 
   const defaultColor =
     product.colors.find((c) => c.inStock) ?? product.colors[0]
@@ -55,6 +65,47 @@ export function ProductDetails({
   const [selectedSize, setSelectedSize] = React.useState<SockLength>(defaultSize)
   const [quantity, setQuantity] = React.useState(1)
   const [addedFeedback, setAddedFeedback] = React.useState(false)
+
+  // Refresh product and related products from the API after mount; silently keep build-time data on failure
+  React.useEffect(() => {
+    let cancelled = false
+
+    async function refresh() {
+      const [productResult, allResult] = await Promise.allSettled([
+        getProductBySlug(initialProduct.slug),
+        getProducts(),
+      ])
+
+      if (cancelled) return
+
+      const freshProduct =
+        productResult.status === "fulfilled" && productResult.value
+          ? productResult.value
+          : null
+
+      if (freshProduct) {
+        setProduct(freshProduct)
+        setSelectedColor(
+          (prev) =>
+            freshProduct.colors.find((c) => c.name === prev?.name) ??
+            freshProduct.colors.find((c) => c.inStock) ??
+            freshProduct.colors[0]
+        )
+      }
+
+      if (allResult.status === "fulfilled") {
+        setRelatedProducts(
+          getRelatedProducts(freshProduct ?? initialProduct, allResult.value, 4)
+        )
+      }
+    }
+
+    void refresh()
+
+    return () => {
+      cancelled = true
+    }
+  }, [initialProduct])
 
   const fallbackUrl = `${siteConfig.siteUrl}/products/${product.slug}`
   const productUrl = React.useSyncExternalStore(

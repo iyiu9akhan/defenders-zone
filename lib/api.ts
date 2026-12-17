@@ -15,7 +15,7 @@ function sleep(ms: number) {
 }
 
 // Fetch with timeout and short exponential backoff on network errors, timeouts, and 5xx
-async function fetchWithRetry(
+export async function fetchWithRetry(
   url: string,
   init?: RequestInit,
   { retries = 2, timeoutMs = 8000 }: { retries?: number; timeoutMs?: number } = {}
@@ -49,11 +49,9 @@ async function fetchWithRetry(
     : new Error(`Request failed after ${retries + 1} attempts`)
 }
 
-// Fetch all products from the database with short revalidation caching
+// Fetch all products from the database
 export async function getProducts(): Promise<Product[]> {
-  const res = await fetchWithRetry(`${API_URL}/products`, {
-    next: { revalidate: 60 },
-  })
+  const res = await fetchWithRetry(`${API_URL}/products`)
   if (!res.ok) {
     throw new Error(`Failed to fetch products (${res.status})`)
   }
@@ -63,8 +61,7 @@ export async function getProducts(): Promise<Product[]> {
 // Fetch a single product by slug; returns null on 404 so the caller can show notFound()
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const res = await fetchWithRetry(
-    `${API_URL}/products/slug/${encodeURIComponent(slug)}`,
-    { next: { revalidate: 60 } }
+    `${API_URL}/products/slug/${encodeURIComponent(slug)}`
   )
   if (res.status === 404) {
     return null
