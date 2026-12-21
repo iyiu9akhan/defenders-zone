@@ -6,27 +6,23 @@ import { useRouter } from "next/navigation"
 import { ShoppingBag } from "lucide-react"
 import { useCart } from "@/components/cart/CartProvider"
 import { FormField } from "@/components/checkout/FormField"
+import { LocationCombobox } from "@/components/checkout/LocationCombobox"
 import { markFreshOrderNavigation } from "@/components/checkout/OrderSuccessView"
 import { Price } from "@/components/ui/Price"
 import { SafeImage } from "@/components/ui/SafeImage"
 import { useToast } from "@/components/ui/ToastProvider"
-import { siteConfig } from "@/config/site"
 import { createOrder } from "@/lib/api"
-import { cn } from "@/lib/utils"
-import type { DeliveryArea, OrderCustomer } from "@/types"
+import {
+  DIVISIONS,
+  getDeliveryCharge,
+  getDistricts,
+  getHomeDeliveryLabel,
+  getUpazilas,
+  resolveDeliveryArea,
+} from "@/lib/delivery"
+import type { OrderCustomer } from "@/types"
 
 const LAST_ORDER_STORAGE_KEY = "dz-last-order"
-
-const DIVISIONS = [
-  "Barishal",
-  "Chattogram",
-  "Dhaka",
-  "Khulna",
-  "Mymensingh",
-  "Rajshahi",
-  "Rangpur",
-  "Sylhet",
-] as const
 
 const PHONE_REGEX = /^01[3-9]\d{8}$/
 
@@ -53,21 +49,35 @@ export function CheckoutForm() {
   const { showToast } = useToast()
 
   const [customer, setCustomer] = React.useState<OrderCustomer>(initialCustomer)
-  const [deliveryArea, setDeliveryArea] =
-    React.useState<DeliveryArea>("inside-dhaka")
   const [errors, setErrors] = React.useState<FormErrors>({})
   const [serverError, setServerError] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isRedirecting, setIsRedirecting] = React.useState(false)
 
+  // Delivery area is derived from the three location dropdowns.
+  const deliveryArea = React.useMemo(() => {
+    if (!customer.division || !customer.city || !customer.area) return null
+    return resolveDeliveryArea(customer.division, customer.city, customer.area)
+  }, [customer.division, customer.city, customer.area])
   const deliveryCharge =
-    deliveryArea === "inside-dhaka"
-      ? siteConfig.deliveryCharges.insideDhaka
-      : siteConfig.deliveryCharges.outsideDhaka
-  const total = subtotal + deliveryCharge
+    deliveryArea === null ? null : getDeliveryCharge(deliveryArea)
+  const total = deliveryCharge === null ? null : subtotal + deliveryCharge
+
+  const districtOptions = React.useMemo(
+    () => (customer.division ? getDistricts(customer.division) : []),
+    [customer.division]
+  )
+  const upazilaOptions = React.useMemo(
+    () =>
+      customer.division && customer.city
+        ? getUpazilas(customer.division, customer.city)
+        : [],
+    [customer.division, customer.city]
+  )
 
   function updateField(field: keyof OrderCustomer, value: string) {
     setCustomer((prev) => ({ ...prev, [field]: value }))
+
     if (errors[field]) {
       setErrors((prev) => {
         const next = { ...prev }
@@ -75,6 +85,36 @@ export function CheckoutForm() {
         return next
       })
     }
+  }
+
+  // Location selections cascade: a new division clears district and upazila,
+  // a new district clears the upazila.
+  function updateLocation(
+    field: "division" | "city" | "area",
+    value: string
+  ) {
+    setCustomer((prev) => {
+      if (field === "division") {
+        return { ...prev, division: value, city: "", area: "" }
+      }
+      if (field === "city") {
+        return { ...prev, city: value, area: "" }
+      }
+      return { ...prev, area: value }
+    })
+
+    setErrors((prev) => {
+      const next = { ...prev }
+      delete next[field]
+      if (field === "division") {
+        delete next.city
+        delete next.area
+      }
+      if (field === "city") {
+        delete next.area
+      }
+      return next
+    })
   }
 
   // Validate required customer fields and return any errors
@@ -85,9 +125,17 @@ export function CheckoutForm() {
       next.phone = "Enter a valid 11-digit phone number (01XXXXXXXXX)."
     }
     if (!customer.houseNo.trim()) next.houseNo = "House no is required."
-    if (!customer.area.trim()) next.area = "Area / Thana is required."
-    if (!customer.city.trim()) next.city = "City / District is required."
-    if (!customer.division.trim()) next.division = "Please select a division."
+    if (!customer.division) next.division = "Please select a division."
+    if (!customer.city) next.city = "Please select a district."
+    if (!customer.area) next.area = "Please select an upazila / thana."
+    if (
+      customer.division &&
+      customer.city &&
+      customer.area &&
+      !resolveDeliveryArea(customer.division, customer.city, customer.area)
+    ) {
+      next.area = "Select a valid Division, District and Upazila / Thana."
+    }
     return next
   }
 
@@ -120,7 +168,6 @@ export function CheckoutForm() {
         division: customer.division.trim(),
         note: customer.note.trim(),
       },
-      deliveryArea,
       items: items.map((item) => ({
         productId: item.productId,
         color: item.color,
@@ -288,127 +335,61 @@ export function CheckoutForm() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
-              id="area"
-              label="Area / Thana"
+              id="division"
+              label="Division"
               required
-              error={errors.area}
+              error={errors.division}
             >
-              <input
-                id="area"
-                name="area"
-                type="text"
-                autoComplete="address-level3"
-                value={customer.area}
-                onChange={(e) => updateField("area", e.target.value)}
-                aria-invalid={Boolean(errors.area)}
-                aria-describedby={errors.area ? "area-error" : undefined}
-                placeholder="e.g. Dhanmondi, Mirpur"
-                className={inputBaseClass}
+              <LocationCombobox
+                id="division"
+                value={customer.division}
+                options={DIVISIONS}
+                placeholder="Select Division"
+                searchPlaceholder="Search division..."
+                invalid={Boolean(errors.division)}
+                describedBy={errors.division ? "division-error" : undefined}
+                onChange={(value) => updateLocation("division", value)}
               />
             </FormField>
 
             <FormField
               id="city"
-              label="City / District"
+              label="District"
               required
               error={errors.city}
             >
-              <input
+              <LocationCombobox
                 id="city"
-                name="city"
-                type="text"
-                autoComplete="address-level2"
                 value={customer.city}
-                onChange={(e) => updateField("city", e.target.value)}
-                aria-invalid={Boolean(errors.city)}
-                aria-describedby={errors.city ? "city-error" : undefined}
-                placeholder="e.g. Dhaka, Chattogram"
-                className={inputBaseClass}
+                options={districtOptions}
+                placeholder="Select District"
+                searchPlaceholder="Search district..."
+                disabled={!customer.division}
+                invalid={Boolean(errors.city)}
+                describedBy={errors.city ? "city-error" : undefined}
+                onChange={(value) => updateLocation("city", value)}
               />
             </FormField>
           </div>
 
           <FormField
-            id="division"
-            label="Division"
+            id="area"
+            label="Upazila / Thana"
             required
-            error={errors.division}
+            error={errors.area}
           >
-            <select
-              id="division"
-              name="division"
-              autoComplete="address-level1"
-              value={customer.division}
-              onChange={(e) => updateField("division", e.target.value)}
-              aria-invalid={Boolean(errors.division)}
-              aria-describedby={errors.division ? "division-error" : undefined}
-              className={inputBaseClass}
-            >
-              <option value="">Select division</option>
-              {DIVISIONS.map((div) => (
-                <option key={div} value={div}>
-                  {div}
-                </option>
-              ))}
-            </select>
+            <LocationCombobox
+              id="area"
+              value={customer.area}
+              options={upazilaOptions}
+              placeholder="Select Upazila / Thana"
+              searchPlaceholder="Search upazila / thana..."
+              disabled={!customer.city}
+              invalid={Boolean(errors.area)}
+              describedBy={errors.area ? "area-error" : undefined}
+              onChange={(value) => updateLocation("area", value)}
+            />
           </FormField>
-
-          <fieldset className="space-y-2.5">
-            <legend className="text-sm font-semibold text-ink">
-              Delivery area
-            </legend>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label
-                className={cn(
-                  "flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-colors",
-                  deliveryArea === "inside-dhaka"
-                    ? "border-brand bg-brand-soft font-semibold text-ink"
-                    : "border-border bg-white text-ink hover:border-ink/40"
-                )}
-              >
-                <span className="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="deliveryArea"
-                    value="inside-dhaka"
-                    checked={deliveryArea === "inside-dhaka"}
-                    onChange={() => setDeliveryArea("inside-dhaka")}
-                    className="size-4 accent-[var(--brand)]"
-                  />
-                  <span>Inside Dhaka city</span>
-                </span>
-                <Price
-                  amount={siteConfig.deliveryCharges.insideDhaka}
-                  className="text-sm"
-                />
-              </label>
-
-              <label
-                className={cn(
-                  "flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-colors",
-                  deliveryArea === "outside-dhaka"
-                    ? "border-brand bg-brand-soft font-semibold text-ink"
-                    : "border-border bg-white text-ink hover:border-ink/40"
-                )}
-              >
-                <span className="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="deliveryArea"
-                    value="outside-dhaka"
-                    checked={deliveryArea === "outside-dhaka"}
-                    onChange={() => setDeliveryArea("outside-dhaka")}
-                    className="size-4 accent-[var(--brand)]"
-                  />
-                  <span>Outside Dhaka</span>
-                </span>
-                <Price
-                  amount={siteConfig.deliveryCharges.outsideDhaka}
-                  className="text-sm"
-                />
-              </label>
-            </div>
-          </fieldset>
 
           <FormField id="note" label="Note (optional)" error={errors.note}>
             <textarea
@@ -470,21 +451,38 @@ export function CheckoutForm() {
                   <Price amount={subtotal} className="text-sm" />
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <dt className="font-secondary text-muted-foreground">
-                  Delivery charge
+                  {getHomeDeliveryLabel(deliveryArea)}
                 </dt>
-                <dd>
-                  <Price amount={deliveryCharge} className="text-sm" />
+                <dd className="text-right">
+                  {deliveryCharge === null ? (
+                    <span className="font-secondary text-xs text-muted-foreground">
+                      Select Division, District &amp; Upazila / Thana
+                    </span>
+                  ) : (
+                    <Price amount={deliveryCharge} className="text-sm" />
+                  )}
                 </dd>
               </div>
               <div className="flex items-center justify-between border-t border-border pt-3">
                 <dt className="text-base font-bold text-ink">Total</dt>
                 <dd>
-                  <Price amount={total} className="text-xl" />
+                  {total === null ? (
+                    <span className="font-secondary text-sm text-muted-foreground">
+                      Calculated after location
+                    </span>
+                  ) : (
+                    <Price amount={total} className="text-xl" />
+                  )}
                 </dd>
               </div>
             </dl>
+
+            <p className="font-secondary mt-3 text-xs text-muted-foreground">
+              Home delivery charge is based on your Division, District and
+              Upazila / Thana.
+            </p>
 
             <button
               type="submit"

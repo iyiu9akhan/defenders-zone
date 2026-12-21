@@ -11,7 +11,7 @@ export function CartLink() {
 
   return (
     <Link
-      href="/cart"
+      href="/cart" prefetch={false}
       aria-label={count > 0 ? `View cart (${count} items)` : "View cart"}
       className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border bg-white text-ink transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
     >

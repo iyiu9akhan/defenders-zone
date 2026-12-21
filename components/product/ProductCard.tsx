@@ -66,7 +66,7 @@ export function ProductCard({ product, eager = false }: ProductCardProps) {
 
   return (
     <div className="group flex flex-col rounded-2xl border border-transparent bg-white p-2.5 transition-all hover:border-border hover:shadow-sm">
-      <Link href={`/products/${product.slug}`} className="block">
+      <Link href={`/products/${product.slug}`} prefetch={false} className="block">
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#F4F4F6]">
           <SafeImage
             src={primaryImage}

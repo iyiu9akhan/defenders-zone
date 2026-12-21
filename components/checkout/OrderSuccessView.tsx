@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CheckCircle2 } from "lucide-react"
 import { Price } from "@/components/ui/Price"
+import { getHomeDeliveryLabel } from "@/lib/delivery"
 import type { Order } from "@/types"
 
 const LAST_ORDER_STORAGE_KEY = "dz-last-order"
@@ -135,7 +136,7 @@ export function OrderSuccessView() {
             </div>
             <div className="flex items-center justify-between">
               <dt className="font-secondary text-muted-foreground">
-                Delivery charge
+                {getHomeDeliveryLabel(order.deliveryArea ?? null)}
               </dt>
               <dd>
                 <Price amount={order.deliveryCharge} className="text-sm" />

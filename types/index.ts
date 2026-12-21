@@ -92,7 +92,6 @@ export interface CreateOrderItemPayload {
 
 export interface CreateOrderPayload {
   customer: OrderCustomer
-  deliveryArea: DeliveryArea
   items: CreateOrderItemPayload[]
 }
 

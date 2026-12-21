@@ -19,7 +19,7 @@ Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, deployed on Cloudflar
 - API contract:
   - `GET /products` → `Product[]`
   - `GET /products/slug/:slug` → `Product` or `404`
-  - `POST /orders` → `{ customer, deliveryArea, items: [{ productId, color, size, quantity }] }` (never send prices; server recalculates). Returns `201 { ok: true, order }` or `4xx/5xx { ok: false, message }`.
+  - `POST /orders` → `{ customer, items: [{ productId, color, size, quantity }] }` (never send prices, delivery area or delivery charge; the server detects the delivery area from the address and recalculates everything). Returns `201 { ok: true, order }` or `4xx/5xx { ok: false, message }`.
 
 ## Structure
 ```
@@ -31,12 +31,12 @@ components/carousel/     hero carousel
 components/category/     category list
 components/product/      card, grid, gallery, stock info, info tabs/accordion, related
 components/cart/         CartProvider (useCart), CartView
-components/checkout/     CheckoutForm, FormField, OrderSuccessView
+components/checkout/     CheckoutForm, FormField, LocationCombobox, OrderSuccessView
 components/footer/       footer
 components/ui/           shadcn components, Price, SafeImage, ToastProvider
 config/site.ts           brand name, WhatsApp number, deliveryCharges, nav and footer links
-data/                    categories.ts, banners.ts
-lib/                     api.ts, whatsapp.ts, format.ts
+data/                    categories.ts, banners.ts, bd-locations.ts (generated BBS dataset)
+lib/                     api.ts, delivery.ts, whatsapp.ts, format.ts
 types/                   shared types
 public/products/         product images
 ```
@@ -46,7 +46,7 @@ public/products/         product images
 |---|---|
 | Brand color | `app/globals.css` → `--brand` |
 | WhatsApp number, links | `config/site.ts` |
-| Delivery charges | `config/site.ts` (`deliveryCharges`) and server `src/config/delivery.ts` |
+| Delivery charges / area detection | `config/site.ts` (`deliveryCharges`), `lib/delivery.ts`, `data/bd-locations.ts`, and server `src/config/delivery.ts` |
 | Products, prices, colors, sizes | Server `src/data/products.ts` (then run `npm run seed` there) or MongoDB Atlas |
 | Categories | `data/categories.ts` |
 | Carousel images | `data/banners.ts` |
@@ -85,6 +85,7 @@ public/products/         product images
 
 ## Ordering & Cart
 - Color and size are selected by the customer and sent with the order.
+- There is no manual delivery area selection. The checkout uses cascading searchable dropdowns (Division → District → Upazila / Thana) backed by `data/bd-locations.ts`; `lib/delivery.ts` then detects `inside-dhaka` (৳70, DNCC + DSCC) or `outside-dhaka` (৳120, every other district plus Savar, Dhamrai, Keraniganj, Nawabganj, Dohar and Ashulia). The summary updates live with a clear "Home Delivery – Inside/Outside Dhaka" label. Incomplete or unresolvable locations show no charge and block submission. The order payload keeps `division`, `city` (district) and `area` (upazila / thana) with canonical dropdown values only.
 - Cart is saved in `localStorage` under `dz-cart` (loaded in `useEffect` with `isReady` guard).
 - Checkout submits `POST /orders`, saves the returned order to `sessionStorage` under `dz-last-order`, clears the cart, and redirects to `/order-success`.
 - `/order-success` checks `performance.getEntriesByType("navigation")[0]?.type === "reload"` (if reload, removes `dz-last-order` and redirects to `/`), otherwise reads `dz-last-order` from `sessionStorage` and redirects to `/` if missing/invalid. Clicking "Continue shopping" also removes `dz-last-order`.
@@ -93,5 +94,5 @@ public/products/         product images
 ## Before saying a task is done
 1. Run `npm run lint`, `npm run typecheck`, and `npm run build`.
 2. Check at 360px, 390px, 768px and 1280px.
-3. Test with local backend running: home and product pages load from DB, add to cart from card and product page, "Order now" opens `/checkout`, delivery charge toggles 80/150, submitting an order saves in MongoDB and shows Order ID on `/order-success`, refreshing `/order-success` redirects to `/`, and out-of-stock color shows "Ask about restock" WhatsApp link.
+3. Test with local backend running: home and product pages load from DB, add to cart from card and product page, "Order now" opens `/checkout`, the cascading dropdowns filter correctly, the home delivery charge updates automatically to ৳70 for Mirpur (DNCC/DSCC) and ৳120 for Savar, Keraniganj and other districts (and is not shown for an incomplete location), submitting an order saves in MongoDB and shows Order ID on `/order-success`, refreshing `/order-success` redirects to `/`, and out-of-stock color shows "Ask about restock" WhatsApp link.
 4. Update this file if structure or rules changed.

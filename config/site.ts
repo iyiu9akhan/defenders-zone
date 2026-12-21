@@ -1,8 +1,8 @@
 import type { NavLinkItem } from "@/types"
 
-// DEMO values in BDT. The owner will change these after confirming the real charges.
+// Fixed home delivery charges in BDT.
 // Keep in sync with the server file src/config/delivery.ts (the server is the source of truth).
-const deliveryCharges = { insideDhaka: 80, outsideDhaka: 150 } as const
+const deliveryCharges = { insideDhaka: 70, outsideDhaka: 120 } as const
 
 export const siteConfig = {
   brandName: "Defenders Zone",
@@ -66,7 +66,7 @@ export const siteConfig = {
       value: "Across Bangladesh",
     },
     {
-      label: "Delivery charge",
+      label: "Home delivery charge",
       value: `Inside Dhaka city ৳${deliveryCharges.insideDhaka}, Outside Dhaka ৳${deliveryCharges.outsideDhaka}`,
     },
     {
