@@ -1,12 +1,55 @@
 import type {
   CreateOrderPayload,
   CreateOrderResult,
+  Order,
   Product,
 } from "@/types"
 
 // Base URL for the standalone Express + MongoDB backend API
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "https://defenders-zone-server.vercel.app"
+const FALLBACK_API_URL = "https://defenders-zone-server.vercel.app"
+
+export const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || FALLBACK_API_URL
+).replace(/\/+$/, "")
+
+// Never ship a production bundle that points at a developer machine
+if (
+  process.env.NODE_ENV === "production" &&
+  /localhost|127\.0\.0\.1/.test(API_URL)
+) {
+  throw new Error(
+    `NEXT_PUBLIC_API_URL points at a loopback address in a production build: ${API_URL}`
+  )
+}
+
+// The deployed site is served from the same Cloudflare Worker that proxies
+// /api/* (worker/index.ts), so production checkout uses same-origin URLs and
+// avoids the CORS preflight that in-app WebViews drop. Local development talks
+// to the Express server directly.
+const API_PROXY_BASE = "/api"
+const API_PROXY_DISABLED = process.env.NEXT_PUBLIC_API_PROXY === "off"
+// Local, LAN and loopback APIs are only used in development, where there is
+// no Cloudflare Worker to proxy through.
+const API_IS_LOCAL_DEV =
+  /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(
+    API_URL
+  )
+
+function shouldUseApiProxy(): boolean {
+  return (
+    !API_PROXY_DISABLED && !API_IS_LOCAL_DEV && typeof window !== "undefined"
+  )
+}
+
+export function getOrdersEndpoint(): string {
+  return shouldUseApiProxy() ? `${API_PROXY_BASE}/orders` : `${API_URL}/orders`
+}
+
+export function getCheckoutTelemetryEndpoint(): string {
+  return shouldUseApiProxy()
+    ? `${API_PROXY_BASE}/telemetry/checkout-error`
+    : `${API_URL}/telemetry/checkout-error`
+}
 
 const RETRY_DELAYS_MS = [500, 1000]
 
@@ -18,7 +61,10 @@ function sleep(ms: number) {
 export async function fetchWithRetry(
   url: string,
   init?: RequestInit,
-  { retries = 2, timeoutMs = 8000 }: { retries?: number; timeoutMs?: number } = {}
+  {
+    retries = 2,
+    timeoutMs = 8000,
+  }: { retries?: number; timeoutMs?: number } = {}
 ): Promise<Response> {
   let lastError: unknown
 
@@ -72,37 +118,160 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   return res.json()
 }
 
-// Submit a customer order to the backend; server recalculates prices and returns the saved order
+// Orders are a POST, so retries are deliberately stricter than GET retries:
+// a request is only retried while no server orderId has been confirmed.
+const ORDER_TIMEOUT_MS = 12_000
+const ORDER_RETRY_DELAYS_MS = [700]
+
+type OrderApiResponse =
+  { ok: true; order: Order } | { ok: false; message?: string; field?: string }
+
+interface CreateOrderOptions {
+  timeoutMs?: number
+  retries?: number
+}
+
+function hasOrderId(data: OrderApiResponse | null): data is {
+  ok: true
+  order: Order
+} {
+  return Boolean(
+    data &&
+    data.ok &&
+    data.order &&
+    typeof data.order.orderId === "string" &&
+    data.order.orderId.length > 0
+  )
+}
+
+function isJsonResponse(res: Response): boolean {
+  return (res.headers.get("content-type") ?? "").toLowerCase().includes("json")
+}
+
+// Submit a customer order to the backend; server recalculates prices and returns the saved order.
+// Each attempt gets its own AbortController timeout. Retries are bounded and stop the moment an
+// orderId is confirmed, so a successful order is never sent twice.
 export async function createOrder(
-  payload: CreateOrderPayload
+  payload: CreateOrderPayload,
+  { timeoutMs = ORDER_TIMEOUT_MS, retries = 1 }: CreateOrderOptions = {}
 ): Promise<CreateOrderResult> {
-  try {
-    const res = await fetch(`${API_URL}/orders`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
+  const startedAt = Date.now()
+  let attempts = 0
+  let endpoint = getOrdersEndpoint()
+  // Only a proxy response that clearly did not reach the API (static 404/405
+  // HTML) may fall back to the direct URL, so an order can never be sent twice.
+  let canFallbackToDirect = endpoint === `${API_PROXY_BASE}/orders`
 
-    const data = (await res.json().catch(() => null)) as
-      | CreateOrderResult
-      | null
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    attempts = attempt + 1
+    const controller = new AbortController()
+    let timedOut = false
+    const timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, timeoutMs)
 
-    if (!res.ok || !data || !data.ok) {
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+        mode: "cors",
+        credentials: "omit",
+        cache: "no-store",
+        signal: controller.signal,
+      })
+
+      const data = (await res
+        .json()
+        .catch(() => null)) as OrderApiResponse | null
+
+      // A confirmed orderId is final: return immediately and never retry it.
+      if (res.ok && hasOrderId(data)) {
+        return { ok: true, order: data.order }
+      }
+
+      const message =
+        data && !data.ok && data.message
+          ? data.message
+          : `Could not place order (${res.status}). Please try again.`
+
+      // If the /api proxy is not deployed on this host, the static site
+      // answers with an HTML 404/405. Nothing reached the API, so it is safe
+      // to try the direct server URL once. JSON 404/405 responses may come
+      // from the API itself and are never retried directly.
+      if (
+        canFallbackToDirect &&
+        !res.ok &&
+        (res.status === 404 || res.status === 405) &&
+        !isJsonResponse(res)
+      ) {
+        canFallbackToDirect = false
+        endpoint = `${API_URL}/orders`
+        if (attempt < retries) {
+          continue
+        }
+      }
+
+      // Retry only 5xx responses, and only before any orderId was confirmed.
+      if (res.status >= 500 && attempt < retries) {
+        await sleep(ORDER_RETRY_DELAYS_MS[attempt] ?? 1000)
+        continue
+      }
+
+      if (res.ok) {
+        // 2xx without an orderId is ambiguous: do not auto-retry, ask the customer to recover.
+        return {
+          ok: false,
+          message:
+            "We could not confirm your order. Please retry or order via WhatsApp before trying again.",
+          kind: "server",
+          status: res.status,
+          attempts,
+          durationMs: Date.now() - startedAt,
+        }
+      }
+
       return {
         ok: false,
-        message:
-          data && !data.ok && data.message
-            ? data.message
-            : `Could not place order (${res.status}). Please try again.`,
+        message,
+        kind: res.status >= 500 ? "server" : "validation",
+        status: res.status,
+        field: data && !data.ok ? data.field : undefined,
+        attempts,
+        durationMs: Date.now() - startedAt,
       }
-    }
+    } catch {
+      // Network failure or timeout: retry only while no orderId was confirmed.
+      if (attempt < retries) {
+        await sleep(ORDER_RETRY_DELAYS_MS[attempt] ?? 1000)
+        continue
+      }
 
-    return data
-  } catch {
-    return {
-      ok: false,
-      message: "Network error while placing your order. Please try again.",
+      return {
+        ok: false,
+        message: timedOut
+          ? "The order request timed out. Check your connection and try again."
+          : "Network error while placing your order. Check your connection and try again.",
+        kind: timedOut ? "timeout" : "network",
+        attempts,
+        durationMs: Date.now() - startedAt,
+      }
+    } finally {
+      clearTimeout(timeoutId)
     }
+  }
+
+  // The loop always returns, but keep TypeScript satisfied.
+  return {
+    ok: false,
+    message: "Network error while placing your order. Please try again.",
+    kind: "network",
+    attempts,
+    durationMs: Date.now() - startedAt,
   }
 }
 

@@ -1,4 +1,8 @@
 import {
+  SERVER_LOCATION_ALIASES,
+  getServerLocationName,
+} from "@/data/server-location-aliases"
+import {
   DIVISIONS,
   getDeliveryCharge,
   getDistricts,
@@ -54,6 +58,35 @@ check(
   "Cox's Bazar has 9 upazilas",
   getUpazilas("Chattogram", "Cox's Bazar").length,
   9
+)
+
+console.log("\n--- Server location aliases ---")
+const knownLocationPaths = new Set<string>()
+for (const division of DIVISIONS)
+  for (const district of division.districts)
+    for (const upazila of district.upazilas)
+      knownLocationPaths.add(`${district.name}::${upazila.name}`)
+check(
+  "every server alias points at a known location",
+  Object.keys(SERVER_LOCATION_ALIASES).filter(
+    (key) => !knownLocationPaths.has(key)
+  ),
+  []
+)
+check(
+  "Kishoreganj > Austagram maps to Astagram",
+  getServerLocationName("Kishoreganj", "Austagram"),
+  "Astagram"
+)
+check(
+  "Kishoreganj > Bhairab maps to Vairab",
+  getServerLocationName("Kishoreganj", "Bhairab"),
+  "Vairab"
+)
+check(
+  "unmapped location is unchanged",
+  getServerLocationName("Dhaka", "Mirpur"),
+  "Mirpur"
 )
 
 console.log("\n--- Delivery classification ---")
@@ -117,6 +150,14 @@ check("Khulna > Khulna > Dumuria", area("Khulna", "Khulna", "Dumuria"), {
   area: "outside-dhaka",
   charge: 120,
 })
+check(
+  "Dhaka > Kishoreganj > Austagram",
+  area("Dhaka", "Kishoreganj", "Austagram"),
+  {
+    area: "outside-dhaka",
+    charge: 120,
+  }
+)
 
 console.log("\n--- Incomplete / invalid location ---")
 check("no division", area("", "", ""), { area: null, charge: null })

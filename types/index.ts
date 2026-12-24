@@ -77,10 +77,14 @@ export interface OrderCustomer {
   phone: string
   houseNo: string
   roadNo: string
-  area: string
-  city: string
   division: string
+  district: string
+  upazila: string
   note: string
+  // Legacy aliases the server keeps alongside district/upazila for older clients.
+  city?: string
+  area?: string
+  thana?: string
 }
 
 export interface CreateOrderItemPayload {
@@ -118,9 +122,21 @@ export interface Order {
   createdAt: string
 }
 
+export type CreateOrderErrorKind =
+  "network" | "timeout" | "server" | "validation"
+
 export type CreateOrderResult =
   | { ok: true; order: Order }
-  | { ok: false; message: string }
+  | {
+      ok: false
+      message: string
+      kind: CreateOrderErrorKind
+      status?: number
+      // Field name returned by the server for 400 location validation errors.
+      field?: string
+      attempts: number
+      durationMs: number
+    }
 
 export interface NavLinkItem {
   label: string

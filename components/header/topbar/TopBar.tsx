@@ -1,7 +1,7 @@
 import { siteConfig } from "@/config/site"
 import { buildSupportMessage, getWhatsAppUrl } from "@/lib/whatsapp"
 
-const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61572081826873"
+const FACEBOOK_URL = "https://www.facebook.com/defenderszone/"
 
 function WhatsAppIcon() {
   return (

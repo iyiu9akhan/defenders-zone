@@ -7,19 +7,23 @@ Online socks store. Customers browse products, add items to their cart, and plac
 - Out of scope until asked: login, register, payment, admin panel, order tracking, Next.js API routes.
 
 ## Stack
-Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, deployed on Cloudflare Workers via OpenNext.
+Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, statically exported and deployed to Cloudflare Workers static assets (`wrangler.jsonc` serves `out/`).
 
 - Check `package.json`, `next.config.ts` and `wrangler.jsonc` before changing anything.
-- `next.config.ts` does NOT set `output: "export"`; server components fetch from the backend at request time (`cache: "no-store"`), and `images.unoptimized` is `true`.
+- `next.config.ts` sets `output: "export"` and `trailingSlash: true`, matching `wrangler.jsonc` (`assets.directory: "out"`). Server components fetch from the backend at build time and client components refresh after mount. `images.unoptimized` is `true`. Cloudflare runtime env vars do not reach the bundle: `NEXT_PUBLIC_*` values are inlined at build time, so a rebuild is required to change the API URL.
+- `worker/index.ts` is a small Cloudflare Worker that proxies `/api/orders` and `/api/telemetry/checkout-error` to the API. `wrangler.jsonc` sets `main` plus `assets.run_worker_first: ["/api/*"]`, so only API paths hit the Worker and everything else is served from `out/`.
 - Do not add a dependency when React or an installed package can do the job.
 
 ## API & Environment
 - Backend lives in the separate `defenders-zone-server` project (Express + MongoDB Atlas).
-- Client fetches products and submits orders using `lib/api.ts` and `NEXT_PUBLIC_API_URL` (fallback `https://defenders-zone-server.vercel.app`; local dev uses `.env.local` with `http://localhost:5000`).
+- Client fetches products and submits orders using `lib/api.ts` and `NEXT_PUBLIC_API_URL` (trailing slashes stripped; fallback `https://defenders-zone-server.vercel.app`). Local dev uses `.env.development` with `http://localhost:5000`; production builds use `.env.production` with the live API URL. Do not create a `.env.local` — it overrides `.env.production` during builds. `lib/api.ts` throws if a production build resolves to `localhost` or `127.0.0.1`. See `.env.example`.
+- Checkout and telemetry prefer the same-origin `/api/*` proxy in production (avoids the CORS preflight that in-app WebViews drop) and call the API directly in local dev. `NEXT_PUBLIC_API_PROXY=off` forces direct calls. The Worker's upstream is `SERVER_URL` in `wrangler.jsonc`; keep it in sync with `NEXT_PUBLIC_API_URL`.
+- Checkout error telemetry is sent to `POST /telemetry/checkout-error` on the API (privacy-safe allowlisted fields only, fire-and-forget). It is on by default; set `NEXT_PUBLIC_CHECKOUT_TELEMETRY=off` to disable it or `NEXT_PUBLIC_CHECKOUT_TELEMETRY_URL` to point elsewhere.
 - API contract:
   - `GET /products` → `Product[]`
   - `GET /products/slug/:slug` → `Product` or `404`
-  - `POST /orders` → `{ customer, items: [{ productId, color, size, quantity }] }` (never send prices, delivery area or delivery charge; the server detects the delivery area from the address and recalculates everything). Returns `201 { ok: true, order }` or `4xx/5xx { ok: false, message }`.
+  - `POST /orders` → `{ customer, items: [{ productId, color, size, quantity }] }` with canonical customer fields `name, phone, houseNo, roadNo, division, district, upazila, note` (never send prices, delivery area or delivery charge; the server detects the delivery area from the address and recalculates everything). Returns `201 { ok: true, order }` or `4xx/5xx { ok: false, message, field? }` (`field` identifies a location field on 400).
+  - `POST /telemetry/checkout-error` → `{ stage, status?, errorName?, errorMessage?, isFbWebView?, isIgWebView?, userAgentSnippet?, pathname?, deliveryArea? }`; returns `202` and never stores customer data.
 
 ## Structure
 ```
@@ -31,13 +35,15 @@ components/carousel/     hero carousel
 components/category/     category list
 components/product/      card, grid, gallery, stock info, info tabs/accordion, related
 components/cart/         CartProvider (useCart), CartView
-components/checkout/     CheckoutForm, FormField, LocationCombobox, OrderSuccessView
+components/checkout/     CheckoutForm, FormField, LocationCombobox, OrderRecoveryCard, OrderSuccessView
 components/footer/       footer
 components/ui/           shadcn components, Price, SafeImage, ToastProvider
 config/site.ts           brand name, WhatsApp number, deliveryCharges, nav and footer links
-data/                    categories.ts, banners.ts, bd-locations.ts (generated BBS dataset)
-lib/                     api.ts, delivery.ts, whatsapp.ts, format.ts
+data/                    categories.ts, banners.ts, bd-locations.ts (generated BBS dataset),
+                         server-location-aliases.ts (BBS → server name map)
+lib/                     api.ts, delivery.ts, whatsapp.ts, format.ts, in-app-browser.ts, telemetry.ts
 types/                   shared types
+worker/index.ts          same-origin /api proxy (Cloudflare Worker)
 public/products/         product images
 ```
 
@@ -47,6 +53,9 @@ public/products/         product images
 | Brand color | `app/globals.css` → `--brand` |
 | WhatsApp number, links | `config/site.ts` |
 | Delivery charges / area detection | `config/site.ts` (`deliveryCharges`), `lib/delivery.ts`, `data/bd-locations.ts`, and server `src/config/delivery.ts` |
+| Server location name aliases | `data/server-location-aliases.ts` |
+| Checkout telemetry | `lib/telemetry.ts`, `.env.example` |
+| Same-origin API proxy | `worker/index.ts`, `wrangler.jsonc` (`SERVER_URL`) |
 | Products, prices, colors, sizes | Server `src/data/products.ts` (then run `npm run seed` there) or MongoDB Atlas |
 | Categories | `data/categories.ts` |
 | Carousel images | `data/banners.ts` |
@@ -85,9 +94,10 @@ public/products/         product images
 
 ## Ordering & Cart
 - Color and size are selected by the customer and sent with the order.
-- There is no manual delivery area selection. The checkout uses cascading searchable dropdowns (Division → District → Upazila / Thana) backed by `data/bd-locations.ts`; `lib/delivery.ts` then detects `inside-dhaka` (৳70, DNCC + DSCC) or `outside-dhaka` (৳120, every other district plus Savar, Dhamrai, Keraniganj, Nawabganj, Dohar and Ashulia). The summary updates live with a clear "Home Delivery – Inside/Outside Dhaka" label. Incomplete or unresolvable locations show no charge and block submission. The order payload keeps `division`, `city` (district) and `area` (upazila / thana) with canonical dropdown values only.
+- There is no manual delivery area selection. The checkout uses cascading searchable dropdowns (Division → District → Upazila / Thana) backed by `data/bd-locations.ts`; changing a parent clears the child selections (district/upazila) and their errors, and the child comboboxes remount so no stale search text survives. `lib/delivery.ts` then detects `inside-dhaka` (৳70, DNCC + DSCC) or `outside-dhaka` (৳120, every other district plus Savar, Dhamrai, Keraniganj, Nawabganj, Dohar and Ashulia). The summary updates live with a clear "Home Delivery – Inside/Outside Dhaka" label. Incomplete or unresolvable locations show no charge and block submission. The order payload sends `division`, `district` and `upazila`; `data/server-location-aliases.ts` translates BBS/DMP spellings to the names `defenders-zone-server` validates (for example `Bhairab` → `Vairab`), so every dropdown option is accepted by the server.
 - Cart is saved in `localStorage` under `dz-cart` (loaded in `useEffect` with `isReady` guard).
-- Checkout submits `POST /orders`, saves the returned order to `sessionStorage` under `dz-last-order`, clears the cart, and redirects to `/order-success`.
+- Checkout submits `POST /orders` with an `AbortController` timeout and at most one automatic retry, and only while no server `orderId` has been confirmed. If the network/WebView still fails, a recovery card offers "Retry order", an "Open in Chrome / Safari" hand-off when available, and a one-tap WhatsApp fallback pre-filled with items, totals and delivery details; the cart is kept. 400 responses put the server message (and `field`, when present) under the matching form field.
+- Checkout submits `POST /orders`, saves the returned order to `sessionStorage` under `dz-last-order`, clears the cart, and redirects to `/order-success`. Failed submissions also send a privacy-safe, non-blocking telemetry report to `/telemetry/checkout-error`.
 - `/order-success` checks `performance.getEntriesByType("navigation")[0]?.type === "reload"` (if reload, removes `dz-last-order` and redirects to `/`), otherwise reads `dz-last-order` from `sessionStorage` and redirects to `/` if missing/invalid. Clicking "Continue shopping" also removes `dz-last-order`.
 - WhatsApp number: `8801837030296` (local: 01837030296). Link format: `https://wa.me/<number>?text=<encodeURIComponent(message)>` (used for general chat, support, and out-of-stock restock inquiries).
 

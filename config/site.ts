@@ -9,8 +9,8 @@ export const siteConfig = {
   siteUrl: "https://defenderszone.com",
   tagline:
     "Built for daily strides - breathable, cushioned socks delivered across Bangladesh.",
-  whatsappNumber: "8801837030296",
-  phoneDisplay: "01837030296",
+  whatsappNumber: "8801346079662",
+  phoneDisplay: "01346079662",
   deliveryCharges,
   copyright: `© ${new Date().getFullYear()} Defenders Zone. All rights reserved.`,
   navLinks: [
@@ -32,7 +32,7 @@ export const siteConfig = {
     {
       label: "Facebook",
       platform: "facebook",
-      href: "https://www.facebook.com/profile.php?id=61572081826873",
+      href: "https://www.facebook.com/defenderszone/",
     },
   ] as const,
   howToOrderSteps: [

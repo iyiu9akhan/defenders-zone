@@ -3,14 +3,16 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ShoppingBag } from "lucide-react"
+import { Loader2, ShoppingBag } from "lucide-react"
 import { useCart } from "@/components/cart/CartProvider"
 import { FormField } from "@/components/checkout/FormField"
 import { LocationCombobox } from "@/components/checkout/LocationCombobox"
+import { OrderRecoveryCard } from "@/components/checkout/OrderRecoveryCard"
 import { markFreshOrderNavigation } from "@/components/checkout/OrderSuccessView"
 import { Price } from "@/components/ui/Price"
 import { SafeImage } from "@/components/ui/SafeImage"
 import { useToast } from "@/components/ui/ToastProvider"
+import { getServerLocationName } from "@/data/server-location-aliases"
 import { createOrder } from "@/lib/api"
 import {
   DIVISIONS,
@@ -20,27 +22,110 @@ import {
   getUpazilas,
   resolveDeliveryArea,
 } from "@/lib/delivery"
+import {
+  getExternalBrowserHref,
+  getInAppBrowserName,
+} from "@/lib/in-app-browser"
+import { reportCheckoutError } from "@/lib/telemetry"
+import { buildCheckoutFallbackMessage, getWhatsAppUrl } from "@/lib/whatsapp"
 import type { OrderCustomer } from "@/types"
 
 const LAST_ORDER_STORAGE_KEY = "dz-last-order"
 
 const PHONE_REGEX = /^01[3-9]\d{8}$/
 
-type FormErrors = Partial<Record<keyof OrderCustomer, string>>
+// The server strips spaces and dashes before validating the phone number.
+function normalizePhone(value: string): string {
+  return value.replace(/[\s-]+/g, "")
+}
+
+type CheckoutField =
+  | "name"
+  | "phone"
+  | "houseNo"
+  | "roadNo"
+  | "division"
+  | "district"
+  | "upazila"
+  | "note"
+
+type FormErrors = Partial<Record<CheckoutField, string>>
+
+interface RecoveryState {
+  message: string
+  inAppBrowserName: string | null
+  externalBrowserHref: string | null
+}
 
 const initialCustomer: OrderCustomer = {
   name: "",
   phone: "",
   houseNo: "",
   roadNo: "",
-  area: "",
-  city: "",
   division: "",
+  district: "",
+  upazila: "",
   note: "",
 }
 
 const inputBaseClass =
-  "font-secondary min-h-11 w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-muted-foreground/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+  "font-secondary min-h-11 w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-muted-foreground/70 transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+
+// Map a POST /orders error to the field that should show it inline. The server
+// returns `field` for location errors; older responses only have a message.
+function mapOrderErrorToFields(message: string, field?: string): FormErrors {
+  const normalized = message.toLowerCase()
+  const errors: FormErrors = {}
+
+  if (field === "division" || field === "district" || field === "upazila") {
+    errors[field] = message
+  }
+
+  if (normalized.includes("invalid division, district or upazila")) {
+    errors.district ??=
+      "We could not verify this district. Please select it again."
+    errors.upazila ??=
+      "We could not verify this upazila / thana. Please select it again."
+  }
+  if (
+    normalized.includes("division is required") ||
+    normalized.includes("division must be")
+  ) {
+    errors.division = message
+  }
+  if (
+    normalized.includes("district is required") ||
+    normalized.includes("district must be")
+  ) {
+    errors.district = message
+  }
+  if (
+    normalized.includes("upazila / thana is required") ||
+    normalized.includes("upazila / thana must be")
+  ) {
+    errors.upazila = message
+  }
+  if (
+    normalized.includes("name is required") ||
+    normalized.includes("name must be")
+  ) {
+    errors.name = message
+  }
+  if (normalized.includes("phone")) {
+    errors.phone = message
+  }
+  if (normalized.includes("house no")) {
+    errors.houseNo = message
+  }
+  if (normalized.includes("road no")) {
+    errors.roadNo = message
+  }
+  if (normalized.includes("note")) {
+    errors.note = message
+  }
+
+  return errors
+}
 
 // Checkout form + live order summary; submits order to POST /orders
 export function CheckoutForm() {
@@ -51,14 +136,23 @@ export function CheckoutForm() {
   const [customer, setCustomer] = React.useState<OrderCustomer>(initialCustomer)
   const [errors, setErrors] = React.useState<FormErrors>({})
   const [serverError, setServerError] = React.useState("")
+  const [recovery, setRecovery] = React.useState<RecoveryState | null>(null)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isRedirecting, setIsRedirecting] = React.useState(false)
+  // Guards against double taps before React re-renders the disabled button.
+  const submitLockRef = React.useRef(false)
 
   // Delivery area is derived from the three location dropdowns.
   const deliveryArea = React.useMemo(() => {
-    if (!customer.division || !customer.city || !customer.area) return null
-    return resolveDeliveryArea(customer.division, customer.city, customer.area)
-  }, [customer.division, customer.city, customer.area])
+    if (!customer.division || !customer.district || !customer.upazila) {
+      return null
+    }
+    return resolveDeliveryArea(
+      customer.division,
+      customer.district,
+      customer.upazila
+    )
+  }, [customer.division, customer.district, customer.upazila])
   const deliveryCharge =
     deliveryArea === null ? null : getDeliveryCharge(deliveryArea)
   const total = deliveryCharge === null ? null : subtotal + deliveryCharge
@@ -69,13 +163,13 @@ export function CheckoutForm() {
   )
   const upazilaOptions = React.useMemo(
     () =>
-      customer.division && customer.city
-        ? getUpazilas(customer.division, customer.city)
+      customer.division && customer.district
+        ? getUpazilas(customer.division, customer.district)
         : [],
-    [customer.division, customer.city]
+    [customer.division, customer.district]
   )
 
-  function updateField(field: keyof OrderCustomer, value: string) {
+  function updateField(field: CheckoutField, value: string) {
     setCustomer((prev) => ({ ...prev, [field]: value }))
 
     if (errors[field]) {
@@ -90,28 +184,29 @@ export function CheckoutForm() {
   // Location selections cascade: a new division clears district and upazila,
   // a new district clears the upazila.
   function updateLocation(
-    field: "division" | "city" | "area",
+    field: "division" | "district" | "upazila",
     value: string
   ) {
     setCustomer((prev) => {
+      if (prev[field] === value) return prev
       if (field === "division") {
-        return { ...prev, division: value, city: "", area: "" }
+        return { ...prev, division: value, district: "", upazila: "" }
       }
-      if (field === "city") {
-        return { ...prev, city: value, area: "" }
+      if (field === "district") {
+        return { ...prev, district: value, upazila: "" }
       }
-      return { ...prev, area: value }
+      return { ...prev, upazila: value }
     })
 
     setErrors((prev) => {
       const next = { ...prev }
       delete next[field]
       if (field === "division") {
-        delete next.city
-        delete next.area
+        delete next.district
+        delete next.upazila
       }
-      if (field === "city") {
-        delete next.area
+      if (field === "district") {
+        delete next.upazila
       }
       return next
     })
@@ -121,51 +216,70 @@ export function CheckoutForm() {
   function validate(): FormErrors {
     const next: FormErrors = {}
     if (!customer.name.trim()) next.name = "Full name is required."
-    if (!PHONE_REGEX.test(customer.phone.trim())) {
+    if (!PHONE_REGEX.test(normalizePhone(customer.phone))) {
       next.phone = "Enter a valid 11-digit phone number (01XXXXXXXXX)."
     }
     if (!customer.houseNo.trim()) next.houseNo = "House no is required."
     if (!customer.division) next.division = "Please select a division."
-    if (!customer.city) next.city = "Please select a district."
-    if (!customer.area) next.area = "Please select an upazila / thana."
+    if (!customer.district) next.district = "Please select a district."
+    if (!customer.upazila) next.upazila = "Please select an upazila / thana."
     if (
       customer.division &&
-      customer.city &&
-      customer.area &&
-      !resolveDeliveryArea(customer.division, customer.city, customer.area)
+      customer.district &&
+      customer.upazila &&
+      !resolveDeliveryArea(
+        customer.division,
+        customer.district,
+        customer.upazila
+      )
     ) {
-      next.area = "Select a valid Division, District and Upazila / Thana."
+      next.upazila = "Select a valid Division, District and Upazila / Thana."
     }
     return next
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    if (isSubmitting || isRedirecting) return
+  function focusFirstError(nextErrors: FormErrors) {
+    const firstKey = Object.keys(nextErrors)[0]
+    if (!firstKey) return
+    const el = document.getElementById(firstKey)
+    if (!el) return
+    el.scrollIntoView({ behavior: "smooth", block: "center" })
+    try {
+      el.focus({ preventScroll: true })
+    } catch {
+      el.focus()
+    }
+  }
+
+  async function submitOrder() {
+    if (submitLockRef.current || isSubmitting || isRedirecting) return
 
     setServerError("")
+    setRecovery(null)
+
     const nextErrors = validate()
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
-      const firstKey = Object.keys(nextErrors)[0]
-      const el = document.getElementById(firstKey)
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" })
-        el.focus()
-      }
+      focusFirstError(nextErrors)
       return
     }
 
+    submitLockRef.current = true
+    setErrors({})
     setIsSubmitting(true)
+
     const result = await createOrder({
       customer: {
         name: customer.name.trim(),
-        phone: customer.phone.trim(),
+        phone: normalizePhone(customer.phone),
         houseNo: customer.houseNo.trim(),
         roadNo: customer.roadNo.trim(),
-        area: customer.area.trim(),
-        city: customer.city.trim(),
         division: customer.division.trim(),
+        district: customer.district.trim(),
+        upazila: getServerLocationName(
+          customer.district.trim(),
+          customer.upazila.trim()
+        ),
         note: customer.note.trim(),
       },
       items: items.map((item) => ({
@@ -177,9 +291,31 @@ export function CheckoutForm() {
     })
 
     if (!result.ok) {
-      setServerError(result.message)
+      submitLockRef.current = false
       setIsSubmitting(false)
-      window.scrollTo({ top: 0, behavior: "smooth" })
+
+      if (result.kind === "validation") {
+        const fieldErrors = mapOrderErrorToFields(result.message, result.field)
+        if (Object.keys(fieldErrors).length > 0) {
+          setErrors(fieldErrors)
+          focusFirstError(fieldErrors)
+        }
+        setServerError(result.message)
+      } else {
+        setRecovery({
+          message: result.message,
+          inAppBrowserName: getInAppBrowserName(),
+          externalBrowserHref: getExternalBrowserHref(window.location.href),
+        })
+      }
+
+      reportCheckoutError({
+        kind: result.kind,
+        status: result.status,
+        attempts: result.attempts,
+        durationMs: result.durationMs,
+        deliveryArea,
+      })
       return
     }
 
@@ -202,6 +338,11 @@ export function CheckoutForm() {
     router.replace("/order-success")
   }
 
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    void submitOrder()
+  }
+
   if (!isReady || isRedirecting) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
@@ -219,12 +360,12 @@ export function CheckoutForm() {
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink">
           Your cart is empty
         </h1>
-        <p className="font-secondary mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 font-secondary text-sm text-muted-foreground">
           Add socks to your cart before checking out.
         </p>
         <Link
           href="/#products"
-          className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+          className="mt-6 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
         >
           Browse socks
         </Link>
@@ -234,9 +375,22 @@ export function CheckoutForm() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-      <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-        Checkout
-      </h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Checkout
+          </h1>
+          <p className="mt-1 font-secondary text-sm text-muted-foreground">
+            {items.length} {items.length === 1 ? "item" : "items"} in your order
+          </p>
+        </div>
+        <Link
+          href="/cart"
+          className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border border-border bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-ink/40"
+        >
+          Back to cart
+        </Link>
+      </div>
 
       {serverError && (
         <div
@@ -247,25 +401,46 @@ export function CheckoutForm() {
         </div>
       )}
 
+      {recovery && (
+        <OrderRecoveryCard
+          message={recovery.message}
+          isRetrying={isSubmitting}
+          whatsAppHref={getWhatsAppUrl(
+            buildCheckoutFallbackMessage({
+              items,
+              subtotal,
+              deliveryArea,
+              deliveryCharge,
+              total,
+              customer,
+            })
+          )}
+          externalBrowserHref={recovery.externalBrowserHref}
+          inAppBrowserName={recovery.inAppBrowserName}
+          onRetry={() => void submitOrder()}
+        />
+      )}
+
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-12"
+        className="mt-6 grid grid-cols-1 items-start gap-6 md:grid-cols-12 lg:gap-8"
       >
-        <div className="space-y-6 rounded-2xl border border-border bg-white p-5 sm:p-6 md:col-span-7">
-          <h2 className="text-lg font-bold text-ink">Delivery details</h2>
+        <div className="space-y-5 rounded-2xl border border-border bg-white p-4 sm:p-6 md:col-span-7">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-ink">Delivery details</h2>
+            <span className="font-secondary text-xs text-muted-foreground">
+              * required
+            </span>
+          </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField
-              id="name"
-              label="Full name"
-              required
-              error={errors.name}
-            >
+            <FormField id="name" label="Full name" required error={errors.name}>
               <input
                 id="name"
                 name="name"
                 type="text"
+                maxLength={80}
                 autoComplete="name"
                 value={customer.name}
                 onChange={(e) => updateField("name", e.target.value)}
@@ -276,12 +451,7 @@ export function CheckoutForm() {
               />
             </FormField>
 
-            <FormField
-              id="phone"
-              label="Phone"
-              required
-              error={errors.phone}
-            >
+            <FormField id="phone" label="Phone" required error={errors.phone}>
               <input
                 id="phone"
                 name="phone"
@@ -309,6 +479,7 @@ export function CheckoutForm() {
                 id="houseNo"
                 name="houseNo"
                 type="text"
+                maxLength={120}
                 autoComplete="address-line1"
                 value={customer.houseNo}
                 onChange={(e) => updateField("houseNo", e.target.value)}
@@ -324,9 +495,12 @@ export function CheckoutForm() {
                 id="roadNo"
                 name="roadNo"
                 type="text"
+                maxLength={120}
                 autoComplete="address-line2"
                 value={customer.roadNo}
                 onChange={(e) => updateField("roadNo", e.target.value)}
+                aria-invalid={Boolean(errors.roadNo)}
+                aria-describedby={errors.roadNo ? "roadNo-error" : undefined}
                 placeholder="Road / Block / Sector (optional)"
                 className={inputBaseClass}
               />
@@ -353,41 +527,43 @@ export function CheckoutForm() {
             </FormField>
 
             <FormField
-              id="city"
+              id="district"
               label="District"
               required
-              error={errors.city}
+              error={errors.district}
             >
               <LocationCombobox
-                id="city"
-                value={customer.city}
+                key={`district-${customer.division}`}
+                id="district"
+                value={customer.district}
                 options={districtOptions}
                 placeholder="Select District"
                 searchPlaceholder="Search district..."
                 disabled={!customer.division}
-                invalid={Boolean(errors.city)}
-                describedBy={errors.city ? "city-error" : undefined}
-                onChange={(value) => updateLocation("city", value)}
+                invalid={Boolean(errors.district)}
+                describedBy={errors.district ? "district-error" : undefined}
+                onChange={(value) => updateLocation("district", value)}
               />
             </FormField>
           </div>
 
           <FormField
-            id="area"
+            id="upazila"
             label="Upazila / Thana"
             required
-            error={errors.area}
+            error={errors.upazila}
           >
             <LocationCombobox
-              id="area"
-              value={customer.area}
+              key={`upazila-${customer.division}-${customer.district}`}
+              id="upazila"
+              value={customer.upazila}
               options={upazilaOptions}
               placeholder="Select Upazila / Thana"
               searchPlaceholder="Search upazila / thana..."
-              disabled={!customer.city}
-              invalid={Boolean(errors.area)}
-              describedBy={errors.area ? "area-error" : undefined}
-              onChange={(value) => updateLocation("area", value)}
+              disabled={!customer.district}
+              invalid={Boolean(errors.upazila)}
+              describedBy={errors.upazila ? "upazila-error" : undefined}
+              onChange={(value) => updateLocation("upazila", value)}
             />
           </FormField>
 
@@ -396,19 +572,27 @@ export function CheckoutForm() {
               id="note"
               name="note"
               rows={2}
+              maxLength={300}
               value={customer.note}
               onChange={(e) => updateField("note", e.target.value)}
+              aria-invalid={Boolean(errors.note)}
+              aria-describedby={errors.note ? "note-error" : undefined}
               placeholder="Delivery instructions or landmark (optional)"
               className={inputBaseClass}
             />
           </FormField>
         </div>
 
-        <aside className="md:col-span-5">
-          <div className="rounded-2xl border border-border bg-[#FAFAFB] p-5 sm:p-6">
-            <h2 className="text-lg font-bold text-ink">Order summary</h2>
+        <aside className="md:col-span-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
+          <div className="rounded-2xl border border-border bg-[#FAFAFB] p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-ink">Order summary</h2>
+              <span className="font-secondary text-xs text-muted-foreground">
+                {items.length} {items.length === 1 ? "line" : "lines"}
+              </span>
+            </div>
 
-            <ul className="mt-4 divide-y divide-border">
+            <ul className="mt-4 divide-y divide-border border-y border-border">
               {items.map((item) => (
                 <li
                   key={`${item.productId}-${item.color}-${item.size}`}
@@ -430,8 +614,9 @@ export function CheckoutForm() {
                     <p className="font-secondary text-xs text-muted-foreground">
                       {item.color} · {item.size}
                     </p>
-                    <p className="font-secondary mt-0.5 text-xs text-muted-foreground">
-                      {item.quantity} × <Price amount={item.price} className="text-xs" />
+                    <p className="mt-0.5 font-secondary text-xs text-muted-foreground">
+                      {item.quantity} ×{" "}
+                      <Price amount={item.price} className="text-xs" />
                     </p>
                   </div>
                   <Price
@@ -442,8 +627,8 @@ export function CheckoutForm() {
               ))}
             </ul>
 
-            <dl className="mt-4 space-y-2.5 border-t border-border pt-4 text-sm">
-              <div className="flex items-center justify-between">
+            <dl className="mt-4 space-y-2.5 text-sm">
+              <div className="flex items-center justify-between gap-3">
                 <dt className="font-secondary text-muted-foreground">
                   Subtotal
                 </dt>
@@ -465,7 +650,7 @@ export function CheckoutForm() {
                   )}
                 </dd>
               </div>
-              <div className="flex items-center justify-between border-t border-border pt-3">
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                 <dt className="text-base font-bold text-ink">Total</dt>
                 <dd>
                   {total === null ? (
@@ -479,7 +664,7 @@ export function CheckoutForm() {
               </div>
             </dl>
 
-            <p className="font-secondary mt-3 text-xs text-muted-foreground">
+            <p className="mt-3 font-secondary text-xs text-muted-foreground">
               Home delivery charge is based on your Division, District and
               Upazila / Thana.
             </p>
@@ -487,8 +672,12 @@ export function CheckoutForm() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              aria-busy={isSubmitting}
+              className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
+              {isSubmitting && (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              )}
               {isSubmitting ? "Placing order..." : "Confirm order"}
             </button>
           </div>
