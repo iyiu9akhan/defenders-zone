@@ -9,8 +9,8 @@ export const siteConfig = {
   siteUrl: "https://defenderszone.com",
   tagline:
     "Built for daily strides - breathable, cushioned socks delivered across Bangladesh.",
-  whatsappNumber: "8801346079662",
-  phoneDisplay: "01346079662",
+  whatsappNumber: "8801837030296",
+  phoneDisplay: "01837030296",
   deliveryCharges,
   copyright: `© ${new Date().getFullYear()} Defenders Zone. All rights reserved.`,
   navLinks: [
