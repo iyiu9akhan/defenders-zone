@@ -150,3 +150,30 @@
     font-family: var(--font-bangla), system-ui, sans-serif;
   }
 }
+
+/* Admin invoice: keep exact colors (brand red, status chips) when the
+   page is printed directly. The embedded <style> inside InvoiceTemplate
+   covers react-to-print's iframe and html-to-image; this covers @media
+   print on the main document. */
+.dz-inv,
+.dz-inv * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  .dz-inv {
+    box-shadow: none;
+    margin: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+}
