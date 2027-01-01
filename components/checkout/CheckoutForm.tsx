@@ -299,75 +299,89 @@ export function CheckoutForm() {
     setErrors({})
     setIsSubmitting(true)
 
-    const result = await createOrder({
-      customer: {
-        name: customer.name.trim(),
-        phone: normalizePhone(customer.phone),
-        houseNo: customer.houseNo.trim(),
-        roadNo: customer.roadNo.trim(),
-        division: customer.division.trim(),
-        district: customer.district.trim(),
-        upazila: getServerLocationName(
-          customer.district.trim(),
-          customer.upazila.trim()
-        ),
-        note: customer.note.trim(),
-      },
-      items: items.map((item) => ({
-        productId: item.productId,
-        color: item.color,
-        size: item.size,
-        quantity: item.quantity,
-      })),
-      idempotencyKey: idempotencyKeyRef.current,
-    })
+    let orderSaved = false
+    try {
+      const result = await createOrder({
+        customer: {
+          name: customer.name.trim(),
+          phone: normalizePhone(customer.phone),
+          houseNo: customer.houseNo.trim(),
+          roadNo: customer.roadNo.trim(),
+          division: customer.division.trim(),
+          district: customer.district.trim(),
+          upazila: getServerLocationName(
+            customer.district.trim(),
+            customer.upazila.trim()
+          ),
+          note: customer.note.trim(),
+        },
+        items: items.map((item) => ({
+          productId: item.productId,
+          color: item.color,
+          size: item.size,
+          quantity: item.quantity,
+        })),
+        idempotencyKey: idempotencyKeyRef.current,
+      })
 
-    if (!result.ok) {
-      submitLockRef.current = false
-      setIsSubmitting(false)
+      if (!result.ok) {
+        // Error path: reset lock and show recovery/toast
+        submitLockRef.current = false
+        setIsSubmitting(false)
 
-      if (result.kind === "validation") {
-        const fieldErrors = mapOrderErrorToFields(result.message, result.field)
-        if (Object.keys(fieldErrors).length > 0) {
-          setErrors(fieldErrors)
-          focusFirstError(fieldErrors)
+        if (result.kind === "validation") {
+          const fieldErrors = mapOrderErrorToFields(result.message, result.field)
+          if (Object.keys(fieldErrors).length > 0) {
+            setErrors(fieldErrors)
+            focusFirstError(fieldErrors)
+          }
+          setServerError(result.message)
+        } else {
+          setRecovery({
+            message: result.message,
+            inAppBrowserName: getInAppBrowserName(),
+            externalBrowserHref: getExternalBrowserHref(window.location.href),
+          })
         }
-        setServerError(result.message)
-      } else {
-        setRecovery({
-          message: result.message,
-          inAppBrowserName: getInAppBrowserName(),
-          externalBrowserHref: getExternalBrowserHref(window.location.href),
+
+        reportCheckoutError({
+          kind: result.kind,
+          status: result.status,
+          attempts: result.attempts,
+          durationMs: result.durationMs,
+          deliveryArea,
         })
+        return
       }
 
-      reportCheckoutError({
-        kind: result.kind,
-        status: result.status,
-        attempts: result.attempts,
-        durationMs: result.durationMs,
-        deliveryArea,
+      // Success path: save order to sessionStorage with robust error handling
+      try {
+        window.sessionStorage.setItem(
+          LAST_ORDER_STORAGE_KEY,
+          JSON.stringify(result.order)
+        )
+        orderSaved = true
+      } catch {
+        // Proceed even if sessionStorage is unavailable; navigation still works
+      }
+
+      setIsRedirecting(true)
+      markFreshOrderNavigation()
+      showToast({
+        title: "Order confirmed",
+        description: `Order ID: ${result.order.orderId}`,
       })
-      return
+      clearCart()
+      router.replace("/order-success")
+    } finally {
+      // Ensure lock is always released so the button re-enables even if
+      // something unexpected throws above. Do not reset on success path
+      // where we already handled it.
+      if (!orderSaved) {
+        submitLockRef.current = false
+        setIsSubmitting(false)
+      }
     }
-
-    try {
-      window.sessionStorage.setItem(
-        LAST_ORDER_STORAGE_KEY,
-        JSON.stringify(result.order)
-      )
-    } catch {
-      // Proceed even if sessionStorage is unavailable
-    }
-
-    setIsRedirecting(true)
-    markFreshOrderNavigation()
-    showToast({
-      title: "Order confirmed",
-      description: `Order ID: ${result.order.orderId}`,
-    })
-    clearCart()
-    router.replace("/order-success")
   }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {

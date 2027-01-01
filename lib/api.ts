@@ -122,6 +122,47 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 // a request is only retried while no server orderId has been confirmed.
 const ORDER_IDEMPOTENCY_KEY = "idempotency-key"
 const ORDER_TIMEOUT_MS = 22_000
+
+// Safe idempotency key generator that works in all environments including
+// Facebook WebViews where crypto.randomUUID() may not be available.
+function generateIdempotencyKey(): string {
+  // Priority 1: native crypto.randomUUID (modern browsers, Node 15+)
+  try {
+    const key = (crypto as { randomUUID: () => string }).randomUUID()
+    if (typeof key === "string" && key.length > 0) return key
+  } catch {
+    // fall through
+  }
+
+  // Priority 2: crypto.getRandomValues (some browsers, including older WebViews)
+  try {
+    const uuid = new Uint8Array(16)
+    ;(crypto as { getRandomValues: (arr: Uint8Array) => Uint8Array }).getRandomValues(uuid)
+    const hex: string[] = []
+    for (let i = 0; i < 16; i++) {
+      hex.push(uuid[i].toString(16).padStart(2, "0"))
+    }
+    const uuidHex = hex.join("")
+    // Format as RFC 4122 v4 UUID: xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx
+    // where y = 8, 9, A, or B (we pick 8)
+    const formatted =
+      uuidHex.slice(0, 8) +
+      "-" +
+      uuidHex.slice(8, 12) +
+      "-4" +
+      uuidHex.slice(12, 16) +
+      "-8" +
+      uuidHex.slice(16)
+    return formatted
+  } catch {
+    // fall through
+  }
+
+  // Priority 3: Math.random fallback (last resort, not cryptographically safe)
+  const ts = Date.now().toString(36)
+  const rand = Math.random().toString(36).substr(2)
+  return `dz-${ts}-${rand}`
+}
 const ORDER_RETRY_DELAYS_MS = [700]
 
 type OrderApiResponse =
@@ -167,7 +208,8 @@ export async function createOrder(
 
   // Generate a per-checkout-idempotency key; reuse on retries so the same order
   // is never double-submitted even if the client retries after a timeout.
-  const idempotencyKey = crypto.randomUUID()
+  // Use the safe helper so Facebook WebViews without crypto.randomUUID() still work.
+  const idempotencyKey = generateIdempotencyKey()
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     attempts = attempt + 1
