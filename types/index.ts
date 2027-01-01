@@ -97,6 +97,7 @@ export interface CreateOrderItemPayload {
 export interface CreateOrderPayload {
   customer: OrderCustomer
   items: CreateOrderItemPayload[]
+  idempotencyKey?: string
 }
 
 export interface OrderLineItem {

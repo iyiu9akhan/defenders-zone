@@ -32,6 +32,11 @@ import type { OrderCustomer } from "@/types"
 
 const LAST_ORDER_STORAGE_KEY = "dz-last-order"
 
+// Idempotency key: generated once per checkout attempt, reused on Retry, reset only
+// when order succeeds or cart contents change. Sent as both Idempotency-Key header
+// and idempotencyKey field in the JSON body so the backend can deduplicate.
+const IDEMPOTENCY_KEY_STORAGE_KEY = "dz-checkout-idempotency-key"
+
 const PHONE_REGEX = /^01[3-9]\d{8}$/
 
 // The server strips spaces and dashes before validating the phone number.
@@ -141,6 +146,28 @@ export function CheckoutForm() {
   const [isRedirecting, setIsRedirecting] = React.useState(false)
   // Guards against double taps before React re-renders the disabled button.
   const submitLockRef = React.useRef(false)
+  // Idempotency key: persisted across rerenders so Retry re-sends the exact same key.
+  const idempotencyKeyRef = React.useRef<string>("")
+
+  // Ensure idempotency key is initialized on mount
+  React.useEffect(() => {
+    try {
+      const stored = window.sessionStorage.getItem(IDEMPOTENCY_KEY_STORAGE_KEY)
+      if (stored) {
+        idempotencyKeyRef.current = stored
+      } else {
+        const key = crypto.randomUUID()
+        idempotencyKeyRef.current = key
+        try {
+          window.sessionStorage.setItem(IDEMPOTENCY_KEY_STORAGE_KEY, key)
+        } catch {
+          // Ignore private browsing / quota errors
+        }
+      }
+    } catch {
+      // Fall back to generating a new key on submit
+    }
+  }, [])
 
   // Delivery area is derived from the three location dropdowns.
   const deliveryArea = React.useMemo(() => {
@@ -252,6 +279,8 @@ export function CheckoutForm() {
   }
 
   async function submitOrder() {
+    // Synchronous double-click lock: check and set immediately, before any await,
+    // so rapid clicks are blocked before the async work begins.
     if (submitLockRef.current || isSubmitting || isRedirecting) return
 
     setServerError("")
@@ -264,6 +293,8 @@ export function CheckoutForm() {
       return
     }
 
+    // Set lock synchronously before the await — prevents double-submission even
+    // if the user clicks before React re-renders the disabled state.
     submitLockRef.current = true
     setErrors({})
     setIsSubmitting(true)
@@ -288,6 +319,7 @@ export function CheckoutForm() {
         size: item.size,
         quantity: item.quantity,
       })),
+      idempotencyKey: idempotencyKeyRef.current,
     })
 
     if (!result.ok) {

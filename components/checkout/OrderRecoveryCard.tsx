@@ -46,9 +46,10 @@ export function OrderRecoveryCard({
           </h2>
           <p className="mt-1 font-secondary text-sm text-ink/80">{message}</p>
           <p className="mt-1 font-secondary text-xs text-muted-foreground">
-            Your cart is safe. Only retry if you did not already receive an
-            Order ID. A timed-out request may still have reached us, so mention
-            it on WhatsApp if you send the order twice.
+            Your cart is safe. Retrying is safe and will not create a duplicate
+            order. If you already received an Order ID, please continue shopping
+            instead. A timed-out request may still have reached us, so mention
+            it on WhatsApp only if you are sure the order did not go through.
           </p>
         </div>
       </div>

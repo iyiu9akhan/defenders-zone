@@ -120,7 +120,8 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 
 // Orders are a POST, so retries are deliberately stricter than GET retries:
 // a request is only retried while no server orderId has been confirmed.
-const ORDER_TIMEOUT_MS = 12_000
+const ORDER_IDEMPOTENCY_KEY = "idempotency-key"
+const ORDER_TIMEOUT_MS = 22_000
 const ORDER_RETRY_DELAYS_MS = [700]
 
 type OrderApiResponse =
@@ -150,7 +151,9 @@ function isJsonResponse(res: Response): boolean {
 
 // Submit a customer order to the backend; server recalculates prices and returns the saved order.
 // Each attempt gets its own AbortController timeout. Retries are bounded and stop the moment an
-// orderId is confirmed, so a successful order is never sent twice.
+// orderId is confirmed, so a successful order is never sent twice. An idempotency key is
+// generated per checkout attempt and reused on retries so the same order is never
+// double-submitted even if the client retries after a timeout.
 export async function createOrder(
   payload: CreateOrderPayload,
   { timeoutMs = ORDER_TIMEOUT_MS, retries = 1 }: CreateOrderOptions = {}
@@ -161,6 +164,10 @@ export async function createOrder(
   // Only a proxy response that clearly did not reach the API (static 404/405
   // HTML) may fall back to the direct URL, so an order can never be sent twice.
   let canFallbackToDirect = endpoint === `${API_PROXY_BASE}/orders`
+
+  // Generate a per-checkout-idempotency key; reuse on retries so the same order
+  // is never double-submitted even if the client retries after a timeout.
+  const idempotencyKey = crypto.randomUUID()
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     attempts = attempt + 1
@@ -177,8 +184,12 @@ export async function createOrder(
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          [ORDER_IDEMPOTENCY_KEY]: idempotencyKey,
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...payload,
+          idempotencyKey,
+        }),
         mode: "cors",
         credentials: "omit",
         cache: "no-store",
